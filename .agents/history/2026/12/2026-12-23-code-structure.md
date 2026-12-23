@@ -47,3 +47,23 @@ Baseline: 600 tests in 19 suites, all passing, and a clean type check.
 - `file.pipeline.ts`: running the pipeline and saving its result.
 
 Callers import from the file that owns the function. The service keeps no forwarders.
+
+### Task 3, perf/translation-persistence
+
+`persistPipelineResult` reads the translations it may overwrite in batches and inserts new
+rows 500 at a time. A changed row is still updated on its own.
+
+Measured on a local PostgreSQL 16, three rounds, 2,000 keys in 5 languages:
+
+| Run | Before | After |
+|---|---|---|
+| New file | 22,005 statements, 10.0 to 15.2 s | 29 statements, 0.6 to 0.7 s |
+| Rerun, nothing changed | 10,005 statements, 2.0 to 5.8 s | 9 statements, about 0.3 s |
+| Rerun, every translation changed | 20,005 statements, 4.8 to 12.5 s | 10,009 statements, 2.2 to 6.0 s |
+
+Existing rows are now read ahead of the writes, so they are locked for the length of the
+transaction. An editor saving one of them waits for the run to commit instead of being
+overwritten.
+
+`tests/translationPersistence.test.ts` is new. Its four behaviour tests also pass on the old
+code; the statement count does not, at 5,010.
