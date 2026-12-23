@@ -2,7 +2,8 @@ import logger from '../../core/logger';
 import { sequelize, TranslationKey, Translation } from '../../infrastructure/database/models';
 import { translationPool } from '../../workers/pool';
 import * as accountKeyService from '../accountKeys/accountKey.service';
-import type { AccountInstance, FileInstance, ProjectInstance } from '../../infrastructure/database/models';
+import type { CreationAttributes, Transaction } from 'sequelize';
+import type { AccountInstance, FileInstance, ProjectInstance, TranslationInstance, TranslationKeyInstance } from '../../infrastructure/database/models';
 import type { PipelineResult } from '../../workers/pipeline';
 import type { TranslationJobError } from '../../workers/pool';
 
@@ -10,6 +11,115 @@ import type { TranslationJobError } from '../../workers/pool';
  * One pipeline run for one file: the job, its result in the database, and the
  * file status that reports the outcome.
  */
+
+/** Rows per statement, so one large file cannot build an unbounded query. */
+const BATCH_SIZE = 500;
+
+/**
+ * Splits rows into batches of {@link BATCH_SIZE}.
+ *
+ * @param {T[]} rows Rows to split.
+ * @returns {T[][]} The batches, in order.
+ */
+function inBatches<T>(rows: T[]): T[][] {
+  const batches: T[][] = [];
+  for (let start = 0; start < rows.length; start += BATCH_SIZE) {
+    batches.push(rows.slice(start, start + BATCH_SIZE));
+  }
+  return batches;
+}
+
+/**
+ * Writes the master text of every key a run produced.
+ *
+ * @param {string} fileId File the keys belong to.
+ * @param {object[]} incoming Keys from the pipeline.
+ * @param {Transaction} transaction Transaction to write in.
+ * @returns {Promise<{keysByName: Map<string, TranslationKeyInstance>, heldKeyIds: string[]}>}
+ *   The file's keys, and which of the run's keys it already held.
+ */
+async function saveKeys(fileId: string, incoming: PipelineResult['keys'], transaction: Transaction): Promise<{ keysByName: Map<string, TranslationKeyInstance>; heldKeyIds: string[]; }> {
+  const held = await TranslationKey.findAll({ where: { fileId }, transaction });
+  const keysByName = new Map(held.map((key) => [key.keyName, key]));
+
+  // A document can spell one path twice, as `{"a.b": …}` and `{"a": {"b": …}}`.
+  // The last spelling wins, and a batch insert must see the name only once.
+  const latest = new Map(incoming.map((key) => [key.keyName, key]));
+
+  const heldKeyIds: string[] = [];
+  const added: Array<CreationAttributes<TranslationKeyInstance>> = [];
+  for (const { keyName, originalText, sourceText, textHash } of latest.values()) {
+    const key = keysByName.get(keyName);
+    if (key === undefined) {
+      added.push({ fileId, keyName, originalText, sourceText, textHash });
+    } else {
+      heldKeyIds.push(key.id);
+      await key.update({ originalText, sourceText, textHash }, { transaction });
+    }
+  }
+
+  for (const batch of inBatches(added)) {
+    // A batch insert skips the model's validators unless it is asked not to.
+    const created = await TranslationKey.bulkCreate(batch, { transaction, validate: true });
+    for (const key of created) keysByName.set(key.keyName, key);
+  }
+
+  return { keysByName, heldKeyIds };
+}
+
+/**
+ * Writes every translation a run produced.
+ *
+ * @param {object} translations Rows from the pipeline, by locale.
+ * @param {object} keys What {@link saveKeys} returned.
+ * @param {Transaction} transaction Transaction to write in.
+ * @returns {Promise<void>}
+ */
+async function saveTranslations(
+  translations: PipelineResult['translations'],
+  { keysByName, heldKeyIds }: Awaited<ReturnType<typeof saveKeys>>,
+  transaction: Transaction,
+): Promise<void> {
+  const langCodes = Object.keys(translations);
+
+  // Only a key the file already held can have a translation. The rows are locked
+  // because an editor may correct one between this read and the write below.
+  const held = new Map<string, TranslationInstance>();
+  for (const batch of inBatches(heldKeyIds)) {
+    const rows = await Translation.findAll({
+      where: { translationKeyId: batch, langCode: langCodes },
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+    });
+    for (const row of rows) held.set(`${row.langCode}:${row.translationKeyId}`, row);
+  }
+
+  const added: Array<CreationAttributes<TranslationInstance>> = [];
+  for (const [langCode, rows] of Object.entries(translations)) {
+    const latest = new Map(rows.map((row) => [row.keyName, row]));
+
+    for (const { keyName, translatedText, sourceHash } of latest.values()) {
+      const key = keysByName.get(keyName);
+      if (key === undefined) continue;
+
+      const existing = held.get(`${langCode}:${key.id}`);
+      if (existing === undefined) {
+        added.push({ translationKeyId: key.id, langCode, translatedText, sourceHash, isManual: false });
+        continue;
+      }
+
+      // A human correction outranks a machine rerun, unless the source text
+      // itself changed, in which case the correction is already stale.
+      if (existing.isManual && existing.sourceHash === sourceHash) continue;
+
+      await existing.update({ translatedText, sourceHash, isManual: false }, { transaction });
+    }
+  }
+
+  for (const batch of inBatches(added)) {
+    await Translation.bulkCreate(batch, { transaction, validate: true });
+  }
+}
 
 /**
  * Persists pipeline output for a file inside one transaction.
@@ -23,78 +133,8 @@ import type { TranslationJobError } from '../../workers/pool';
  */
 async function persistPipelineResult(file: FileInstance, result: PipelineResult): Promise<void> {
   await sequelize.transaction(async (transaction) => {
-    const existingKeys = await TranslationKey.findAll({
-      where: { fileId: file.id },
-      transaction,
-    });
-    const keysByName = new Map(existingKeys.map((key) => [key.keyName, key]));
-
-    for (const incoming of result.keys) {
-      let key = keysByName.get(incoming.keyName);
-
-      if (key === undefined) {
-        key = await TranslationKey.create(
-          {
-            fileId: file.id,
-            keyName: incoming.keyName,
-            originalText: incoming.originalText,
-            sourceText: incoming.sourceText,
-            textHash: incoming.textHash,
-          },
-          { transaction },
-        );
-      } else {
-        await key.update(
-          {
-            originalText: incoming.originalText,
-            sourceText: incoming.sourceText,
-            textHash: incoming.textHash,
-          },
-          { transaction },
-        );
-      }
-      keysByName.set(incoming.keyName, key);
-    }
-
-    for (const [langCode, rows] of Object.entries(result.translations)) {
-      for (const row of rows) {
-        const key = keysByName.get(row.keyName);
-        if (key === undefined) continue;
-
-        const existing = await Translation.findOne({
-          where: { translationKeyId: key.id, langCode },
-          transaction,
-        });
-
-        if (existing === null) {
-          await Translation.create(
-            {
-              translationKeyId: key.id,
-              langCode,
-              translatedText: row.translatedText,
-              sourceHash: row.sourceHash,
-              isManual: false,
-            },
-            { transaction },
-          );
-          continue;
-        }
-
-        // A human correction outranks a machine rerun, unless the source text
-        // itself changed, in which case the correction is already stale.
-        const sourceChanged = existing.sourceHash !== row.sourceHash;
-        if (existing.isManual && !sourceChanged) continue;
-
-        await existing.update(
-          {
-            translatedText: row.translatedText,
-            sourceHash: row.sourceHash,
-            isManual: false,
-          },
-          { transaction },
-        );
-      }
-    }
+    const keys = await saveKeys(file.id, result.keys, transaction);
+    await saveTranslations(result.translations, keys, transaction);
 
     // Counted rather than taken from the result, because a merge run carries
     // only the keys it added and would otherwise reset the total to those.
@@ -193,4 +233,4 @@ async function processFile({
   }
 }
 
-export { processFile };
+export { processFile, persistPipelineResult };
