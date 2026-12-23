@@ -5,7 +5,7 @@ import { connectDatabase, syncDatabase, closeDatabase } from './infrastructure/d
 import { translationPool } from './workers/pool';
 import * as usageService from './modules/usage/usage.service';
 import { purgeExpiredTokens } from './modules/auth/token.service';
-import { purgeExpiredChallenges } from './modules/auth/mfa.service';
+import { purgeExpiredChallenges } from './modules/auth/mfaChallenge.service';
 import { purgeExpiredStates } from './modules/auth/oauth.service';
 
 // Loading the model registry applies every association before the first query.

@@ -73,4 +73,5 @@ it directly.
 ## The second factor
 
 A TOTP second factor is optional per account. How it gates a sign in is in
-[[sign-in]]; its rules are in `src/modules/auth/mfa.service.ts`.
+[[sign-in]]; its rules are in `src/modules/auth/mfa.service.ts`, and the login challenge
+is in `mfaChallenge.service.ts` beside it.

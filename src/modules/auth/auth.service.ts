@@ -9,6 +9,7 @@ import { ConflictError, UnauthorizedError } from '../../core/errors';
 import { isReservedIdentifier } from '../../core/reservedIdentifiers';
 import * as sessionService from './session.service';
 import * as mfaService from './mfa.service';
+import * as mfaChallengeService from './mfaChallenge.service';
 import {
   issueAccessToken,
   issueActionToken,
@@ -207,7 +208,7 @@ async function completeSignIn(account: AccountInstance, context: { userAgent?: s
     // The failure counters are deliberately left alone here. Clearing them on
     // a correct password would hand somebody who has the password an unlimited
     // supply of fresh attempts at the second factor, one reset per sign in.
-    const { challengeToken, expiresIn } = await mfaService.issueChallenge(account);
+    const { challengeToken, expiresIn } = await mfaChallengeService.issueChallenge(account);
     logger.info('Second factor required.', { accountId: account.id });
     return { mfaRequired: true, challengeToken, expiresIn };
   }
@@ -234,7 +235,7 @@ async function completeSignIn(account: AccountInstance, context: { userAgent?: s
  * @throws {UnauthorizedError} When the challenge or the code does not hold.
  */
 async function completeMfaChallenge(input: { challenge_token: string; code: string; }, context: { userAgent?: string; name?: string; } = {}): Promise<{ account: AccountInstance; token: string; expiresIn: number; }> {
-  const challenge = await mfaService.loadChallenge(input.challenge_token);
+  const challenge = await mfaChallengeService.loadChallenge(input.challenge_token);
 
   const account = await Account.findByPk(challenge.accountId);
   if (account === null) {
@@ -246,7 +247,7 @@ async function completeMfaChallenge(input: { challenge_token: string; code: stri
   const accepted = await mfaService.verifyAnyCode(account.id, input.code);
 
   if (!accepted) {
-    await mfaService.registerChallengeAttempt(challenge);
+    await mfaChallengeService.registerChallengeAttempt(challenge);
 
     // The same counter the password uses. A second factor with a budget of its
     // own would give an attacker holding the password a fresh set of guesses.
@@ -255,7 +256,7 @@ async function completeMfaChallenge(input: { challenge_token: string; code: stri
     await account.reload();
     if (account.lockedUntil !== null) {
       // A challenge minted just before the lock must not survive it.
-      await mfaService.revokeChallenges(account.id);
+      await mfaChallengeService.revokeChallenges(account.id);
     }
 
     logger.warn('Second factor rejected.', { accountId: account.id });
@@ -264,7 +265,7 @@ async function completeMfaChallenge(input: { challenge_token: string; code: stri
 
   // Spending the challenge is the last thing that can fail, and it is
   // conditional, so two requests racing one challenge yield one session.
-  const spent = await mfaService.consumeChallenge(challenge);
+  const spent = await mfaChallengeService.consumeChallenge(challenge);
   if (!spent) {
     throw new UnauthorizedError('That sign in attempt is invalid or has expired.');
   }
