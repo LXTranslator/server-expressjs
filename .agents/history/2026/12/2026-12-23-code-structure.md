@@ -16,12 +16,12 @@ statements per key and language when it saves a file. No API, table or dependenc
 
 | # | Title | Branch | PR |
 |---|---|---|---|
-| 1 | Agent docs layout and repository skills | `docs/agent-memory` | |
-| 2 | Split `file.service.ts` by responsibility | `refactor/file-service` | |
-| 3 | Save translations in batches | `perf/translation-persistence` | |
-| 4 | Move the login challenge out of `mfa.service.ts` | `refactor/mfa-challenge` | |
-| 5 | Move the credential chain out of `accountKey.service.ts` | `refactor/credential-chain` | |
-| 6 | Release | `release/0.26.1` | |
+| 1 | Agent docs layout and repository skills | `docs/agent-memory` | #46 |
+| 2 | Split `file.service.ts` by responsibility | `refactor/file-service` | #47 |
+| 3 | Save translations in batches | `perf/translation-persistence` | #48 |
+| 4 | Move the login challenge out of `mfa.service.ts` | `refactor/mfa-challenge` | #49 |
+| 5 | Move the credential chain out of `accountKey.service.ts` | `refactor/credential-chain` | #50 |
+| 6 | Release | `release/0.26.1` | #51 |
 
 Task 1 branches from `master` and each later task from the one before it.
 
@@ -82,3 +82,9 @@ ordering and removing keys, and no longer decrypts anything.
 `tests/security.test.ts` "stores the key encrypted rather than in the clear" failed once in
 nine full runs here. Its message was not captured and the cause is not known. See
 [[known-issues]].
+
+### Task 6, release/0.26.1
+
+Version 0.26.1 in `package.json` and `package-lock.json`, and
+`wiki/logs/0/26/1/CHANGELOG.md`. A patch, because no endpoint, response or table changed.
+The tag waits for the owner.

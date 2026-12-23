@@ -9,7 +9,7 @@ updated: 2026-12-23
 
 ## Snapshot
 
-`lxtranslator_server`, version 0.26.0, proprietary. Node.js 20 or newer, strict TypeScript compiled to CommonJS, Express 5, Sequelize 6
+`lxtranslator_server`, version 0.26.1, proprietary. Node.js 20 or newer, strict TypeScript compiled to CommonJS, Express 5, Sequelize 6
 (PostgreSQL when `PROD=true`, SQLite otherwise), Jest with Supertest.
 
 ## Capabilities
