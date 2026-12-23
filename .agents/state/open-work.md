@@ -9,8 +9,7 @@ updated: 2026-12-23
 
 ## In Flight
 
-- Rust port: every pull request waits for the owner to rename the repository to `server-axum`. See [[2026-12-23-axum-port]].
-- Release 0.26.1: merged. The owner still has to create the tag `v0.26.1` on `c8ee96c`.
+- Tags: the owner creates `v0.26.1` on `c8ee96c`, and `v0.27.0` on the merge commit of #58. See [[2026-12-23-axum-port]].
 
 ## Undecided
 
