@@ -4,12 +4,14 @@ use std::time::Duration;
 
 use lxtranslator_server::config::Config;
 use lxtranslator_server::core::logger;
+use lxtranslator_server::modules::auth::{challenges, oauth, tokens};
 use lxtranslator_server::modules::usage;
-use lxtranslator_server::state::State;
+use lxtranslator_server::state::{App, State};
 use lxtranslator_server::{app, error, info, warn};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 
+const PURGE_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const SHUTDOWN_LIMIT: Duration = Duration::from_secs(15);
 
 #[tokio::main]
@@ -41,6 +43,7 @@ async fn run() -> Result<(), String> {
     }
 
     tokio::spawn(usage::service::flush_forever(state.clone()));
+    tokio::spawn(purge_forever(state.clone()));
 
     let service = app::router(state.clone()).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, service).with_graceful_shutdown(stop_requested()).await.map_err(|error| error.to_string())?;
@@ -64,4 +67,21 @@ async fn stop_requested() {
         error!("Shutdown timed out; exiting.");
         std::process::exit(1);
     });
+}
+
+/// Clears out expired tokens every hour.
+async fn purge_forever(app: App) {
+    let mut timer = tokio::time::interval(PURGE_INTERVAL);
+    loop {
+        timer.tick().await;
+        for (what, result) in [
+            ("Token", tokens::purge_expired(&app).await),
+            ("Challenge", challenges::purge_expired(&app).await),
+            ("Provider state", oauth::purge_expired(&app).await),
+        ] {
+            if let Err(error) = result {
+                error!(&format!("{what} purge failed."), { "message": error.to_string() });
+            }
+        }
+    }
 }

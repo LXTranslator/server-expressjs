@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use crate::core::errors::{AppError, Result};
 use crate::core::time::now_json;
 use crate::middleware::context;
+use crate::modules::{accounts, auth, namespaces};
 use crate::state::App;
 
 /// What a handler returns: a success envelope or an error.
@@ -33,7 +34,11 @@ pub fn no_content() -> Reply {
 }
 
 pub fn router(app: App) -> Router {
-    let api = Router::new().route("/health", get(health));
+    let api = Router::new()
+        .route("/health", get(health))
+        .nest("/auth", auth::handlers::routes())
+        .nest("/settings", accounts::handlers::routes())
+        .nest("/namespaces", namespaces::handlers::routes());
     Router::new()
         .nest("/api/v1", api)
         .fallback(not_found)
