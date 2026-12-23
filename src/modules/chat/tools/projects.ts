@@ -2,7 +2,7 @@ import { z } from 'zod';
 import * as projectService from '../../projects/project.service';
 import * as fileService from '../../files/file.service';
 import { assertJsonObject } from '../../files/file.content';
-import * as accountKeyService from '../../accountKeys/accountKey.service';
+import * as credentialChain from '../../accountKeys/credentialChain.service';
 import { listProviders, getProvider } from '../../../infrastructure/ai/providers';
 import { langCodeSchema } from '../../files/file.schemas';
 import {
@@ -53,7 +53,7 @@ async function warnUnpaidPlatform(namespaceAccountId: string, actorAccountId: st
     return `${provider.label} contacts no vendor. It returns the English text with a locale marker in front of it, so it translates nothing.`;
   }
 
-  const configured = await accountKeyService.listConfiguredProviders({
+  const configured = await credentialChain.listConfiguredProviders({
     namespaceAccountId,
     actorAccountId,
   });
@@ -327,7 +327,7 @@ const listPlatforms = defineTool({
    * @returns {Promise<object>} Tool result.
    */
   async handler(args, context) {
-    const configured = await accountKeyService.listConfiguredProviders({
+    const configured = await credentialChain.listConfiguredProviders({
       namespaceAccountId: context.namespace.id,
       actorAccountId: context.actor.id,
     });

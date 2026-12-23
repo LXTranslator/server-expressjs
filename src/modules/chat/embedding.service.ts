@@ -4,7 +4,7 @@ import logger from '../../core/logger';
 import { AiChatLog } from '../../infrastructure/database/models';
 import { getProvider } from '../../infrastructure/ai/providers';
 import { runWithKeyFallback } from '../../infrastructure/ai/keyFallback';
-import * as accountKeyService from '../accountKeys/accountKey.service';
+import * as credentialChain from '../accountKeys/credentialChain.service';
 import type { AccountInstance, AiChatLogInstance } from '../../infrastructure/database/models';
 
 /**
@@ -95,7 +95,7 @@ function embeddingInput(prompt: string, answer: string): string {
  *   embedding model is configured anywhere in the chain.
  */
 async function generateEmbedding({ namespace, actor, input }: { namespace: AccountInstance; actor: AccountInstance; input: string; }): Promise<{ vector: number[]; model: string; } | null> {
-  const key = await accountKeyService.loadEmbeddingKey({ namespace, actor });
+  const key = await credentialChain.loadEmbeddingKey({ namespace, actor });
   if (key === null) return null;
 
   const provider = getProvider(key.provider);
@@ -117,7 +117,7 @@ async function generateEmbedding({ namespace, actor, input }: { namespace: Accou
       }),
   });
 
-  await accountKeyService.recordKeyAttempts(attempts);
+  await credentialChain.recordKeyAttempts(attempts);
   return { vector: value, model: key.embeddingModel };
 }
 
@@ -250,7 +250,7 @@ async function backfillEmbeddings({ namespace, actor, limit }: { namespace: Acco
     return { embedded: 0, failed: 0, remaining: 0, model: null, configured: true };
   }
 
-  const key = await accountKeyService.loadEmbeddingKey({ namespace, actor });
+  const key = await credentialChain.loadEmbeddingKey({ namespace, actor });
   if (key === null) {
     return {
       embedded: 0,

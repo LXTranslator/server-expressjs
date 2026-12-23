@@ -72,3 +72,13 @@ code; the statement count does not, at 5,010.
 
 The login challenge moved from `mfa.service.ts` to `mfaChallenge.service.ts`, unedited.
 `auth.service.ts` and the start up purge in `src/index.ts` call it there.
+
+### Task 5, refactor/credential-chain
+
+Which stored credential pays, and in what order, moved from `accountKey.service.ts` to
+`credentialChain.service.ts`, unedited. `accountKey.service.ts` keeps adding, editing,
+ordering and removing keys, and no longer decrypts anything.
+
+`tests/security.test.ts` "stores the key encrypted rather than in the clear" failed once in
+nine full runs here. Its message was not captured and the cause is not known. See
+[[known-issues]].

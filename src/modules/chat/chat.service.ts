@@ -4,7 +4,7 @@ import { getProvider } from '../../infrastructure/ai/providers';
 import { runWithKeyFallback } from '../../infrastructure/ai/keyFallback';
 import { buildChatSystemPrompt, renderToolResult } from '../../infrastructure/ai/chatPrompt';
 import { ServiceUnavailableError } from '../../core/errors';
-import * as accountKeyService from '../accountKeys/accountKey.service';
+import * as credentialChain from '../accountKeys/credentialChain.service';
 import * as chatLogService from './chatLog.service';
 import * as chatSessionService from './chatSession.service';
 import * as embeddingService from './embedding.service';
@@ -94,7 +94,7 @@ function toHistoryMessages(rows: AiChatLogInstance[]): ChatMessage[] {
  * @throws {ServiceUnavailableError} When no credential can answer.
  */
 async function converse({ actor, namespace, namespaceRole, message, sessionId, attachment }: { actor: AccountInstance; namespace: AccountInstance; namespaceRole: string; message: string; sessionId?: string; attachment?: ChatAttachment | null; }): Promise<object> {
-  const keys = await accountKeyService.loadDecryptedKeys({ namespace, actor });
+  const keys = await credentialChain.loadDecryptedKeys({ namespace, actor });
 
   // Opened before anything is spent. Continuing a conversation somebody else
   // owns fails here rather than after a paid provider call.
@@ -179,9 +179,9 @@ async function converse({ actor, namespace, namespaceRole, message, sessionId, a
       });
 
       turn = value;
-      await accountKeyService.recordKeyAttempts(attempts);
+      await credentialChain.recordKeyAttempts(attempts);
     } catch (error) {
-      await accountKeyService.recordKeyAttempts((error as Partial<ProviderError>).attempts ?? []);
+      await credentialChain.recordKeyAttempts((error as Partial<ProviderError>).attempts ?? []);
       logger.error('The assistant could not reach a provider.', {
         accountId: namespace.id,
         sessionId: session,

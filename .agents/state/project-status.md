@@ -20,7 +20,7 @@ updated: 2026-12-23
 
 ## Build and Test Health
 
-Checked on 2026-12-23: the type check is clean and all 600 tests in 19 suites pass.
+Checked on 2026-12-23: the type check is clean and all 605 tests in 20 suites pass, apart from the one intermittent failure in [[known-issues]].
 
 ## Last Change
 
