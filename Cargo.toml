@@ -1,0 +1,40 @@
+[package]
+name = "lxtranslator_server"
+version = "0.26.1"
+edition = "2024"
+rust-version = "1.85"
+description = "LXTranslator translation management backend built on Axum."
+authors = ["Jetsada Wijit"]
+license-file = "LICENSE"
+publish = false
+
+[dependencies]
+# One TLS and cryptography provider, aws-lc-rs, for hashing, AEAD, JWT, HTTPS, PostgreSQL and SMTP.
+aws-lc-rs = "1.15"
+axum = { version = "0.8.9", features = ["multipart"] }
+base64 = "0.22"
+bcrypt = "0.19"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+dotenvy = "0.15"
+flate2 = "1"
+futures = "0.3"
+jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_rs"] }
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "builder", "hostname", "tokio1-rustls", "aws-lc-rs", "rustls-native-certs"] }
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "json"] }
+ryu-js = "1"
+scrypt = { version = "0.12", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs-native-roots", "postgres", "sqlite", "chrono", "uuid"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "fs"] }
+url = "2"
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[profile.dev.package."*"]
+# scrypt and bcrypt are unusably slow without optimisation.
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

@@ -23,6 +23,7 @@ tmp/
 coverage/
 dist/
 build/
+/target/
 
 # Logs
 # Anchored to the root so it catches runtime logs without swallowing the
