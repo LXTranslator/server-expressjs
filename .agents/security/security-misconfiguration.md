@@ -21,13 +21,13 @@ development key is worse than a deployment that will not start.
 
 ## Headers
 
-`helmet` is configured with a content security policy of `default-src 'none'`,
+`src/middleware/context.rs` sends the security headers, with a content security policy of `default-src 'none'`,
 because the API returns JSON only. Should any endpoint ever be coaxed into
 returning markup, the browser refuses to execute it. `frameAncestors`,
 `baseUri` and `formAction` are all `'none'`; the referrer policy is
 `no-referrer`; HSTS is enabled in production only.
 
-`x-powered-by` is disabled so the stack is not advertised.
+No header names the software, so the stack is not advertised.
 
 ## Cross origin
 
@@ -47,17 +47,16 @@ connection.
 ## Database
 
 Production uses PostgreSQL with TLS required and certificate validation on
-(`rejectUnauthorized: true`). SQLite is development and test only. Foreign key
+against the certificates of the operating system. SQLite is development and test only. Foreign key
 enforcement is switched on per connection for SQLite, which otherwise ignores it
 and would silently defeat every cascade in the schema.
 
-Production boots run `sequelize.sync()` without `alter` or `force`. Schema
-changes belong in reviewed migrations.
+A boot creates missing tables and changes nothing else. See [[schema-changes]].
 
 ## Container
 
-- Runs as the unprivileged `node` user.
-- Multi stage build, so no build toolchain reaches the runtime layer.
+- Runs as the unprivileged `lxtranslator` user, uid 1000.
+- Multi stage build, so no compiler and no source reaches the runtime layer.
 - `dumb-init` as the entry point, so SIGTERM reaches the process and the
   graceful shutdown path actually runs.
 - `.dockerignore` keeps `.env`, tests, git metadata and local databases out of

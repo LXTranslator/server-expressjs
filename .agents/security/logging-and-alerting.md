@@ -11,24 +11,25 @@ updated: 2026-12-23
 
 | Event | Level | Location |
 |---|---|---|
-| Account registered | info | `auth.service.ts` |
-| Login succeeded | info | `auth.service.ts` |
-| Login failed, with attempt count | warn | `auth.service.ts` |
-| Account locked | warn | `auth.service.ts` |
-| Password reset requested and completed | info | `auth.service.ts` |
-| Settings token denied | warn | `account.service.ts` |
-| Organization membership changes | info | `org.service.ts` |
-| Credential added, updated, removed, reordered | info | `accountKey.service.ts` |
-| Credential failed to decrypt | error | `credentialChain.service.ts` |
-| File uploaded, processed, failed | info / error | `file.service.ts`, `file.pipeline.ts` |
-| Worker crashed | error | `pool.ts` |
-| Expected request failure | warn | `errorHandler.ts` |
-| Unhandled error, with stack | error | `errorHandler.ts` |
+| Account registered, login succeeded or failed, account locked | info / warn | `auth/service.rs` |
+| Password reset requested and completed | info | `auth/service.rs` |
+| Second factor enabled, removed, accepted, rejected | info / warn | `auth/mfa.rs`, `auth/service.rs` |
+| Provider account linked, unlinked, refused | info / warn | `auth/oauth.rs` |
+| Session or API token revoked | info | `auth/sessions.rs` |
+| Settings token denied | warn | `accounts/service.rs` |
+| Organization membership changes | info | `orgs/service.rs` |
+| Credential added, updated, removed, reordered | info | `account_keys/service.rs` |
+| Credential failed to decrypt | error | `account_keys/credentials.rs` |
+| File created, processed, failed | info / error | `files/service.rs`, `files/jobs.rs` |
+| Request refused | warn | `src/middleware/context.rs` |
+| Request failed, with the internal detail | error | `src/middleware/context.rs` |
+
+Locations without `src/` are under `src/modules/`.
 
 ## Rules
 
 1. **Redaction happens at the sink, not the call site.**
-   `src/core/logger.ts` walks every logged object and replaces any field whose
+   `src/core/logger.rs` walks every logged object and replaces any field whose
    name resembles a password, token, key, secret, credential or authorization
    header. Redacting centrally means a new call site cannot forget.
 2. **Never log a request body wholesale.** Log the specific fields that matter.
@@ -48,10 +49,10 @@ The application emits the signal; the deployment decides what to do with it.
 Recommended alerts:
 
 - A spike in `Account locked` — credential stuffing in progress.
-- Any `A stored API key could not be decrypted` — likely a botched passphrase
+- Any `A stored account API key could not be decrypted` — likely a botched passphrase
   rotation.
-- A sustained rate of `Unhandled error` — a regression in production.
-- `Translation worker crashed` recurring — a defect in the pipeline.
+- A sustained rate of `Request failed.` at level `error` — a regression in production.
+- `File processing failed.` recurring — a defect in the pipeline or a provider outage.
 
 ## When adding a log line
 

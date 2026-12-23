@@ -1,6 +1,3 @@
-# Dependencies
-node_modules/
-
 # Environment and secrets
 .env
 .env.*
@@ -19,10 +16,7 @@ storage/
 uploads/
 tmp/
 
-# Build and coverage output
-coverage/
-dist/
-build/
+# Build output
 /target/
 
 # Logs
@@ -30,7 +24,6 @@ build/
 # versioned change logs under wiki/logs/.
 /logs/
 *.log
-npm-debug.log*
 
 # The plan creator's working plan. Local to one run, never committed.
 .agents/plans/

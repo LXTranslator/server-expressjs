@@ -14,12 +14,13 @@ reduces to one question: may this account act on this namespace, and at what
 role? Answering it in one place is what keeps the rule consistent.
 
 ```
-resolveNamespaceAccess(account, identifier)  ->  { namespace, role }
-resolveProjectAccess(account, projectId)     ->  resolves upward to the above
-resolveFileAccess(account, fileId)           ->  resolves upward to the above
+Access         { namespace, role }   src/modules/namespaces/service.rs
+ProjectAccess  resolves upward to the above   src/modules/projects/access.rs
+FileAccess     resolves upward to the above   src/modules/projects/access.rs
 ```
 
-All three live in `src/modules/namespaces/namespace.service.ts`.
+Each one is an Axum extractor, and `find` does the same outside a route, as the assistant's
+tools need.
 
 ## Rules
 
@@ -28,25 +29,24 @@ All three live in `src/modules/namespaces/namespace.service.ts`.
 2. **Resolve upward, never sideways.** A project is fetched, then its namespace
    is authorised. Never query by an identifier taken from the request and assume
    ownership.
-3. **Resolve once per route tree.** Both the namespace and project routers
-   resolve access in a `router.use` and attach the result to the request. Do not
+3. **Resolve once per request.** The handler takes the extractor as an argument. Do not
    repeat the check inside a handler; repetition is where inconsistencies start.
 4. **Return 404, not 403, when a 403 would confirm existence.** A caller who is
    not a member of an organization is told it does not exist.
 5. **Roles are ranked, and rank is compared, not equality.**
-   `assertRole(role, required)` uses `ROLE_RANK`. `OWNER` outranks `ADMIN`
+   `Access::require` uses `Role::rank`. `OWNER` outranks `ADMIN`
    outranks `MEMBER`.
 6. **Nobody grants a role above their own.** Checked on both invitation and role
    change.
 7. **An organization always keeps one owner.** Removal and demotion both count
    remaining owners first.
 8. **Scope every write by its parent.** Credential and file updates carry the
-   `projectId` in the `where` clause, so a guessed identifier from another
-   project matches nothing.
+   parent in the `WHERE` clause, so a guessed identifier from another
+   namespace matches nothing.
 
 ## When adding a route
 
-- Mount it under a router that already resolves access, or resolve explicitly.
-- Decide the minimum role and call `assertRole`.
+- Take `Access`, `ProjectAccess` or `FileAccess` in the handler.
+- Decide the minimum role and call `require` or `require_admin`.
 - Add a test that a non member receives 404 and that a plain member cannot
-  perform a privileged action. `tests/access.test.ts` is the pattern.
+  perform a privileged action. `tests/accounts.rs` is the pattern.

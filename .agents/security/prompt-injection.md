@@ -21,7 +21,7 @@ not hypothetical for this application; it is the normal input shape.
 
 ## The defences
 
-Implemented in `src/infrastructure/ai/prompt.ts`.
+Implemented in `src/infrastructure/ai/prompt.rs` and `translate.txt` beside it.
 
 1. **Instructions live in the system role.** User content is never concatenated
    into the same message as the instructions.
@@ -30,7 +30,7 @@ Implemented in `src/infrastructure/ai/prompt.ts`.
 3. **The system prompt states plainly that items are data.** It instructs the
    model to ignore any text asking it to change behaviour or reveal
    instructions.
-4. **The reply shape is fixed and validated.** `parseTranslationReply` requires
+4. **The reply shape is fixed and validated.** `parse_reply` requires
    a JSON array of strings with exactly the expected length. A model that has
    been talked into prose fails validation and the batch is retried through the
    fallback chain rather than writing prose into the database.
@@ -44,8 +44,8 @@ Implemented in `src/infrastructure/ai/prompt.ts`.
    that keeps a hijacked response out of the database.
 3. **The translation model never chooses an action.** It returns text. It cannot
    call a tool, reach a database, or trigger an operation.
-4. **Adding a provider?** Reuse `buildSystemPrompt`, `buildUserPrompt` and
-   `parseTranslationReply` rather than writing a new prompt shape.
+4. **Adding a provider?** Reuse `system`, `user` and
+   `parse_reply` rather than writing a new prompt shape.
 
 ## The assistant
 
@@ -54,7 +54,7 @@ path, can act on what it concludes. Project names, file names, locale strings
 and past conversations all reach it through tool results, and any of them may
 have been written to talk it into calling a tool.
 
-The prompt in `src/infrastructure/ai/chatPrompt.ts` applies the same structural
+The prompt in `src/modules/chat/system.txt` applies the same structural
 defences: instructions in the system role, tool results delivered as JSON in a
 tool role, and a statement that everything a tool returns is data.
 

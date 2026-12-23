@@ -49,7 +49,7 @@ Breaking any of these is a defect, not a design choice.
    the key names the file lacks; a key it already holds is skipped whole, master
    text and translations included, even when the document carries a different
    value for it. Both rules exist so that later work never costs earlier work,
-   and both are enforced in the worker so a skipped key is never sent to a
+   and both are enforced in the pipeline so a skipped key is never sent to a
    provider at all.
 
 ## Pipeline order
@@ -63,16 +63,14 @@ text, and every staleness comparison downstream would be meaningless.
 
 ## Where the work runs
 
-Everything after parsing runs on a worker thread. The worker performs no
-database access at all: it receives a self contained job and returns a plain
-result, and the main thread writes it in one transaction. Keep it that way;
-opening a connection inside a worker would put a pool in every thread.
+Everything after parsing runs in a background task that `Jobs` in
+`src/modules/files/jobs.rs` starts, `WORKER_POOL_SIZE` at a time. `Translator::run` performs no
+database access: it gets a self contained task and returns a plain result, and the job then
+writes it in one transaction. Keep it that way, so that a slow provider never holds a
+transaction open.
 
-That rule is about the **pipeline**. The assistant in `src/modules/chat/` runs
-on the main thread, deliberately: a chat turn is network waiting plus database
-queries rather than parsing and hashing, and its tools need the connection pool
-a worker is kept away from. Do not move it, and do not use it as a precedent for
-moving pipeline work back.
+The assistant in `src/modules/chat/` answers inside its request, because the person is waiting
+for it.
 
 ## Common mistakes
 
@@ -81,4 +79,4 @@ moving pipeline work back.
 - Computing the hash from the uploaded text rather than the English master.
 - Overwriting a manual correction on a rerun.
 - Returning a decrypted API key in a response, in any endpoint, at any role.
-- Doing pipeline work on the main thread.
+- Translating while a request waits.

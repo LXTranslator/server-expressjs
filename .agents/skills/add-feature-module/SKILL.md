@@ -19,18 +19,18 @@ A new resource or endpoint group that no module under `src/modules/` owns yet.
 1. Create `src/modules/<feature>/`:
 
    ```
-   <feature>.routes.ts      route definitions, middleware wiring
-   <feature>.controller.ts  HTTP translation only (optional for small modules)
-   <feature>.service.ts     the rules, testable without a request object
-   <feature>.schemas.ts     strict zod schemas
+   mod.rs       one `//!` line and the module list
+   handlers.rs  routes, input rules and replies
+   service.rs   the rules of the feature, which never read a request
    ```
 
-2. Mount the router in `src/routes/index.ts`.
-3. If the feature stores data, read [[schema-changes]] before touching a model.
-4. Add tests in `tests/`, built on `tests/helpers/testApp.ts`.
+2. Add the module to `src/modules/mod.rs`, and mount its router in `src/app.rs` or in the
+   router of the module that owns its path.
+3. If the feature stores data, read [[schema-changes]] before touching a table.
+4. Add tests in `tests/`, built on `tests/common/mod.rs`.
 
 The rules the module must keep are in [[repository]].
 
 ## Verification
 
-`npm test` passes.
+`cargo test` passes and `cargo clippy --all-targets` reports nothing.

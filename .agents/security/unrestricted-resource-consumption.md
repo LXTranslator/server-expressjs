@@ -14,27 +14,28 @@ vendor quota. Every one of them needs a ceiling.
 
 | Resource | Control | Default |
 |---|---|---|
-| Requests per address | `globalLimiter` | 300 per minute |
-| Credential attempts | `authLimiter` | 10 per minute |
-| Availability probes | `availabilityLimiter` | 20 per minute |
-| Uploads | `uploadLimiter` | 20 per minute |
-| Request body | `express.json` limit | 1 MB |
-| Upload size | multer `fileSize` | 2 MB |
-| Files per request | multer `files` | 1 |
-| JSON nesting depth | `maxJsonDepth` | 20 |
-| Translatable keys | `maxTranslationKeys` | 5000 |
+| Requests per address | `Limiters`, in the request context | 300 per minute |
+| Credential attempts | `Limit<AUTH>` | 10 per minute |
+| Availability probes | `Limit<AVAILABILITY>` | 20 per minute |
+| Uploads | `Limit<UPLOAD>` | 20 per minute |
+| Assistant turns | `Limit<CHAT>` | 30 per minute |
+| Request body | `Body` | 1 MB |
+| Upload size | `UPLOAD_MAX_BYTES` | 2 MB |
+| Files per request | `read_form` | 1 |
+| JSON nesting depth | `UPLOAD_MAX_JSON_DEPTH` | 20 |
+| Translatable keys | `UPLOAD_MAX_KEYS` | 5000 |
 | Strings per provider call | `AI_BATCH_SIZE` | 25 |
-| Concurrent worker jobs | `WORKER_POOL_SIZE` | 2 |
-| Worker job duration | `WORKER_TASK_TIMEOUT_MS` | 5 minutes |
+| Translations at once | `WORKER_POOL_SIZE` | 2 |
+| Translation duration | `WORKER_TASK_TIMEOUT_MS` | 5 minutes |
 | Provider request duration | `AI_REQUEST_TIMEOUT_MS` | 30 seconds |
 | Retries per credential | `AI_MAX_ATTEMPTS_PER_KEY` | 2 |
 
 ## Rules
 
-1. **The worker pool is bounded and queued.** An unbounded pool would let a
-   burst of uploads exhaust memory and vendor quota simultaneously.
-2. **Every outbound request carries an abort signal.** A vendor that stops
-   responding must not hold a worker thread indefinitely.
+1. **Translations are bounded and queued.** Without the semaphore in `Jobs`, a
+   burst of uploads could exhaust memory and vendor quota simultaneously.
+2. **Every outbound request has a timeout.** A vendor that stops
+   responding must not hold a translation slot indefinitely.
 3. **Uploads respond immediately.** Holding the HTTP connection open for the
    duration of a large translation would tie up a connection for minutes.
 4. **Retries are bounded and backed off.** Two attempts per credential with

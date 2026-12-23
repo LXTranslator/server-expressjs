@@ -5,17 +5,16 @@
 A layered monolith. Each layer may call the one below it and never the reverse.
 
 ```
-HTTP  ->  routes  ->  middleware  ->  modules (controller -> service)
+HTTP  ->  app.rs  ->  middleware  ->  modules (handlers -> service)
                                           |
-                                          +-> infrastructure (database, crypto, mail, AI)
-                                          +-> workers (threads)
+                                          +-> infrastructure (database, encryption, mail, AI)
                                           |
-                                        core (framework free utilities)
+                                        core (utilities)
 ```
 
-`core` and `infrastructure` know nothing about Express, so both are unit
-testable without a request object. Every module owns its rules in a service; the
-controllers only translate between HTTP and that service.
+`core` and `infrastructure` never read a request, so both are testable without one. Every
+module owns its rules in a service; the handlers only translate between HTTP and that
+service.
 
 ## Why namespaces instead of users
 
@@ -35,8 +34,8 @@ Account (USER)  --owns-->  Account (USER) namespace       role OWNER
 Account (USER)  --member-> Account (ORG)  namespace       role from org_members
 ```
 
-`src/modules/namespaces/namespace.service.ts` is the only place this is decided.
-Project and file access resolve upward to that same function, so no route can
+`Access` in `src/modules/namespaces/service.rs` is the only place this is decided.
+Project and file access resolve upward to it, so no route can
 accidentally use a weaker rule.
 
 ## Data model
@@ -76,9 +75,9 @@ left behind.
 | `translations` | Unique on `(translation_key_id, lang_code)`. `source_hash` records the fingerprint at translation time, which is how staleness is detected. `is_manual` protects human edits from a rerun. |
 | `auth_tokens` | Ledger making short lived tokens genuinely single use. Stores a SHA-256 digest, never the token. |
 | `account_sessions` | One row per credential that can authenticate: a browser sign in (`SESSION`) or a machine token (`API`). They share a table because every endpoint treats them identically and they differ in only two ways, how long they live and how they are made, so revocation and listing are written once. Many per account by design, since one person is signed in on several devices at once. The row is the authority, which is what makes revocation possible at all: a signed token cannot be taken back, so signing out, ending one device and "sign out everywhere else" all work by marking a row rather than by hoping a client forgets something. Stores a SHA-256 digest, never the token. |
-| `api_usage_logs` | One row per authenticated request: method, path, status and duration. The highest volume table in the schema, so it is written in batches off the response path and purged on a retention window. `session_id` is a plain column rather than a foreign key, because the record of what a credential did has to outlive the credential. Deliberately holds no body, headers, query string or address: there is nowhere to put one. |
+| `api_usage_logs` | One row per authenticated request: method, path, status and duration. The highest volume table in the schema, so it is written in batches off the response path. Rows are kept until the account is deleted. `session_id` is a plain column rather than a foreign key, because the record of what a credential did has to outlive the credential. Deliberately holds no body, headers, query string or address: there is nowhere to put one. |
 | `export_formats` | Unique on `(namespace_account_id, format_id)`. Describes the shape of a downloaded locale document as data, never as a template: a leaf shape, the field names to emit, and whether dotted paths expand into a tree. Hangs off the namespace so one shape serves every project underneath. |
-| `account_api_keys` | The only table holding a provider credential, for translation and for the assistant alike. `api_key` holds an AES 256 GCM envelope, excluded from every default query by a Sequelize scope so reading it requires asking for it by name. Each row names its own platform and chat model, so one account can hold keys for several vendors at once and a project draws on the ones matching its platform. Priority ordered, giving the fallback chain its order. |
+| `account_api_keys` | The only table holding a provider credential, for translation and for the assistant alike. `api_key` holds an AES 256 GCM envelope, and no reply contains it. Each row names its own platform and chat model, so one account can hold keys for several vendors at once and a project draws on the ones matching its platform. Priority ordered, giving the fallback chain its order. |
 | `ai_chat_sessions` | One row per conversation. Owned by a namespace and a person, which is what makes continuing one a permission check rather than a matter of holding the right UUID. `title` is nullable and derived from the opening question until somebody renames it; a chosen name is never rewritten. `turn_count` and `total_token_usage` are denormalised from the turns so a conversation list is not an aggregate over the largest table in the schema. `last_message_at` is separate from `updated_at` so renaming does not reorder the list. |
 | `ai_chat_logs` | One row per assistant exchange, belonging to a session. `account_id` is the namespace the conversation happened in and whose credentials paid; `user_id` is the person who asked, and holds an account id rather than the routing handle `accounts.user_id` carries. `embedding` is nullable text holding a JSON array, so an account with no embedding model configured still chats normally. |
 
@@ -105,20 +104,19 @@ upload
         translate from the master             <- never from the original upload
 ```
 
-Steps two onward run inside a worker thread. Parsing, hashing and provider calls
-are exactly the work that would otherwise stall the event loop for every other
-request.
+Steps two onward run in a background task, so the upload answers at once and its
+progress is polled. `WORKER_POOL_SIZE` files are translated at the same time and the
+rest wait for their turn.
 
-### Worker boundary
+### The background task
 
-The worker receives a self contained job and returns a plain result. It performs
-no database access at all, which keeps connection pools out of the threads and
-makes the pipeline trivially parallel. The main thread owns persistence and
-writes the result in one transaction.
+The pipeline takes a self contained task and returns a plain result. It performs
+no database access while it runs, so a slow provider never holds a connection or a
+transaction. The result is then written in one transaction.
 
-Decrypted credentials are passed into the worker because that is where provider
-calls happen. They exist only in that message and in memory for the duration of
-the job; nothing is written to disk and nothing reaches a log.
+A task that fails, runs past `WORKER_TASK_TIMEOUT_MS` or is interrupted by a shutdown marks
+its file as failed. Decrypted credentials exist in memory for the duration of the task only;
+nothing is written to disk and nothing reaches a log.
 
 ## Export formats
 
@@ -204,7 +202,7 @@ The editor calls it when a person wants the answer.
 
 ## API key fallback
 
-An account may hold several credentials, ordered by `priority_order`. The worker
+An account may hold several credentials, ordered by `priority_order`. The server
 walks them from the top.
 
 ```
@@ -288,7 +286,7 @@ rarely what somebody wants: they have decided the model was wrong. So
 span namespaces.
 
 The reach is not a filter applied afterwards. Every project in a batch goes
-through `resolveProjectAccess` against the signed in account, exactly as a
+through `ProjectAccess::find` against the signed in account, exactly as a
 single one does, so an organization the caller does not belong to cannot be
 reached however it is named, and one they belong to without `ADMIN` is reported
 as skipped. A sweep is built from the caller's own memberships, so nothing
@@ -414,10 +412,8 @@ as reading what a colleague asked it.
 
 ### Where it runs
 
-On the main thread, unlike the translation pipeline. The pipeline is moved to a
-worker because it parses and hashes, which is CPU work that would stall the
-event loop. A chat turn is network waiting plus database queries, and its tools
-need the connection pool that workers are deliberately kept away from.
+Inside the request, unlike the translation pipeline, because the person is waiting for the
+answer. A translation can take minutes and nobody has to wait for it.
 
 ### Logging without waiting
 
@@ -481,20 +477,18 @@ yields nothing usable.
 
 ```
 request
-  -> helmet security headers
-  -> origin allowlist
-  -> body size limit
-  -> correlation id
+  -> correlation id, security headers, origin allowlist
   -> rate limiter
   -> authentication      (loads the live account)
   -> access resolution   (namespace, project or file)
-  -> schema validation   (replaces the payload, dropping unknown fields)
-  -> controller
+  -> body size limit
+  -> schema validation   (refuses unknown fields)
+  -> handler
   -> service
   -> response
 ```
 
-Errors from any stage reach one handler. Errors the application raised
+Errors from any stage end in one type, `AppError`. Errors the application raised
 deliberately are described to the client; anything else becomes a generic
 message, with the full detail logged server side.
 
@@ -502,18 +496,18 @@ message, with the full detail logged server side.
 
 | Concern | Control |
 |---|---|
-| Event loop blocking | Pipeline runs on worker threads. |
-| Runaway jobs | Bounded pool, queue, and a per task timeout. |
-| Worker crashes | The pool replaces a dead thread and fails its in flight task. |
+| Slow uploads | Translation runs in the background. |
+| Slow password hashing | bcrypt runs on threads kept for blocking work. |
+| Runaway translations | A limit on how many run at once, and a timeout for each. |
 | Oversized uploads | Size ceiling enforced during streaming. |
 | Hostile documents | Depth and key count ceilings. |
-| Provider hangs | Per request timeout with an abort signal. |
+| Provider hangs | A timeout on every request. |
 | Request floods | Tiered rate limiting per endpoint class. |
 
 ## Scaling
 
 The server is stateless apart from the database and the upload archive, so it
-scales horizontally behind a load balancer. Worker threads scale vertically with
-`WORKER_POOL_SIZE`. Sessions carry no server side state, so no sticky routing is
-needed. The upload archive should be a shared volume or object store when more
+scales horizontally behind a load balancer. Rate limits are counted in each instance. A larger
+`WORKER_POOL_SIZE` lets one instance translate more files at once. Sessions are rows in the
+database, so no sticky routing is needed. The upload archive should be a shared volume or object store when more
 than one instance runs.

@@ -9,19 +9,19 @@ updated: 2026-12-23
 
 ## Rules
 
-1. **Passwords are bcrypt digests.** Cost 12 in production, 4 under test so the
+1. **Passwords are bcrypt digests.** Cost 12 by default, 4 under test so the
    suite is not dominated by key derivation. Never store, log or return a
    password.
 2. **Sessions are JWT bearer tokens.** Signed HS256 with issuer and audience
-   both asserted on verification. Algorithm is pinned to `['HS256']`, which is
+   both asserted on verification. The algorithm is pinned to HS256, which is
    what prevents an `alg: none` or algorithm confusion attack.
 3. **A valid signature is not enough.** Every session also has a row in
-   `account_sessions`, and `authenticate` requires that row to still be live.
+   `account_sessions`, and the `Auth` extractor requires that row to still be live.
    This is what makes revocation possible: a signed token cannot be taken back,
    so signing out, ending one device and "sign out everywhere else" all work by
    marking a row rather than by hoping a client forgets something. A token whose
    row is revoked or expired is a 401 however well it verifies.
-3. **The account is re-read on every request.** `src/middleware/authenticate.ts`
+3. **The account is re-read on every request.** `src/middleware/auth.rs`
    loads the row rather than trusting the token claims, so a deleted or locked
    account loses access immediately instead of when its token expires.
 4. **Login responses do not reveal which accounts exist.** A wrong password and
@@ -33,13 +33,13 @@ updated: 2026-12-23
    because a signed token keeps verifying until it expires. Every action token
    is recorded in `auth_tokens` and redeemed with a conditional update
    (`consumed_at IS NULL`), so exactly one of two concurrent redemptions wins.
-7. **Ten minutes is fixed, not tunable.** `shortLivedTokenTtlSeconds` is a
+7. **Ten minutes is fixed, not tunable.** `short_lived_token_ttl` is a
    constant because the specification fixes it. Do not turn it into an
    environment variable.
 8. **Purpose is checked on redemption.** A session token cannot be redeemed as a
    password reset, and a settings token cannot be redeemed by another account's
    session.
-9. **Changing a password invalidates everything else.** `credentialsChangedAt`
+9. **Changing a password invalidates everything else.** `credentials_changed_at`
    moves forward, every outstanding action token is revoked, and every other
    session ends. A settings change keeps the session that made it, so the person
    is not signed out of the screen they just used. A reset keeps nothing at all,
@@ -66,12 +66,13 @@ updated: 2026-12-23
 
 ## When adding an authenticated route
 
-Mount `authenticate` before the handler, then resolve access through
-`namespace.service.ts`. Never read an identifier from the request and query by
+Take `Access`, `ProjectAccess` or `FileAccess` in the handler. Each one signs the caller in
+and then resolves the record. For a route about the caller only, take `Auth`, or `Person` where
+an API token must be refused. Never read an identifier from the request and query by
 it directly.
 
 ## The second factor
 
 A TOTP second factor is optional per account. How it gates a sign in is in
-[[sign-in]]; its rules are in `src/modules/auth/mfa.service.ts`, and the login challenge
-is in `mfaChallenge.service.ts` beside it.
+[[sign-in]]; its rules are in `src/modules/auth/mfa.rs`, and the login challenge
+is in `challenges.rs` beside it.

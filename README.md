@@ -2,7 +2,7 @@
 
 * **Platform:** [github.com](https://github.com)
 * **Organization:** [LXTranslator](https://github.com/LXTranslator)
-* **Repository:** [server-expressjs](https://github.com/LXTranslator/server-expressjs)
+* **Repository:** [server-axum](https://github.com/LXTranslator/server-axum)
 
 ---
 
@@ -13,8 +13,7 @@ locale files, normalises them to an English master, translates them into any num
 target languages through a configurable AI provider, and serves the results back as
 downloadable locale files with change tracking built in.
 
-Heavy work runs on worker threads, so parsing, hashing and provider calls never block the
-event loop.
+Translations run in the background, a few at a time, so an upload answers at once.
 
 ## What it does
 
@@ -32,14 +31,13 @@ event loop.
 ## Quick start
 
 ```bash
-npm install
-npm start          # compiles to dist/, then serves http://localhost:4000
-npm test
+cargo run          # compiles, then serves http://localhost:4000
+cargo test
 ```
 
-The server is written in TypeScript under strict mode. `npm run build` compiles `src/`
-into `dist/`, `npm start` builds and then runs the compiled output, and `npm run dev`
-runs the sources directly with `tsx`, restarting on change.
+The server is written in Rust with [Axum](https://github.com/tokio-rs/axum). It needs Rust 1.95
+or newer and a C compiler. `cargo build --release` writes the program to
+`target/release/lxtranslator_server`.
 
 The server listens on port 4000 and stores data in a local SQLite file. Setting
 `PROD=true` switches it to PostgreSQL and requires real secrets.

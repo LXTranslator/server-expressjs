@@ -46,12 +46,15 @@ constrained by construction rather than by instruction.
 
 ### What it may invoke
 
-Exactly the tools declared in `src/modules/chat/chat.tools.ts`, and nothing
+Exactly the tools `run` lists in `src/modules/chat/tools/mod.rs`, and nothing
 else. A name outside that list resolves to nothing and returns a refusal.
 
 | Tool | Effect | Role required |
 |---|---|---|
 | `switch_namespace` | Changes the active namespace | Membership, proven per call |
+| `list_platforms` | Reads | None |
+| `list_export_formats` | Reads | Namespace access |
+| `export_file` | Reads, offers a download | Project access |
 | `list_projects` | Reads | Namespace access |
 | `check_project_languages` | Reads | Project access |
 | `get_project_description` | Reads | Project access |
@@ -60,16 +63,20 @@ else. A name outside that list resolves to nothing and returns a refusal.
 | `create_project` | Writes, may upload a file | `ADMIN` in an organization |
 | `upload_file` | Writes, uploads into an existing project | `ADMIN` in an organization |
 | `update_project_description` | Writes | `ADMIN` in an organization |
+| `update_project_ai` | Writes, for one project or many | `ADMIN` in an organization |
+| `create_export_format` | Writes | `ADMIN` in an organization |
+| `create_file` | Writes, spends provider quota | `ADMIN` in an organization |
+| `add_keys` | Writes, spends provider quota | `ADMIN` in an organization |
 | `add_languages` | Writes, spends provider quota | `ADMIN` in an organization |
 | `stop` | Ends the turn | None |
 
 ### Rules
 
 1. **The model never authorises anything.** Every handler resolves access itself,
-   against `context.actor`, which is the authenticated account and is never
+   against the actor of the turn, which is the authenticated account and is never
    taken from anything the model said. It resolves through the same functions
-   the HTTP routes use: `resolveNamespaceAccess`, `resolveProjectAccess`,
-   `assertRole`. A model may name any object; naming one it is not entitled to
+   the HTTP routes use: `Access::find`, `ProjectAccess::find`, `FileAccess::find` and
+   `require_admin`. A model may name any object; naming one it is not entitled to
    fails exactly as the REST API would fail.
 
    This is the whole defence against prompt injection here. No instruction, in a
@@ -77,7 +84,7 @@ else. A name outside that list resolves to nothing and returns a refusal.
    access is not decided anywhere the model can reach.
 
 2. **Tool arguments are untrusted input.** The model writes them, so they pass a
-   strict zod schema before a service sees them, exactly like a request body. An
+   strict schema, `Fields::arguments`, before a service sees them, exactly like a request body. An
    undeclared argument fails rather than reaching a service.
 
 3. **The loop is bounded by configuration, not by the model.**
@@ -119,7 +126,7 @@ else. A name outside that list resolves to nothing and returns a refusal.
 - Declare the arguments in a strict schema.
 - Give it a ceiling if it can spend quota or touch many rows.
 - Add a test that a caller lacking the role gets a refusal **and that nothing
-  changed**, as `tests/chat.test.ts` does.
+  changed**, as `tests/assistant.rs` does.
 - Anything that deletes, spends money or changes who can access what needs
   explicit human confirmation in the interface, not just a role check. No tool
   in the current set is in that category, and that is not an accident.

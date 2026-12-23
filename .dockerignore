@@ -1,6 +1,5 @@
 # Keep the build context small and free of anything sensitive.
-node_modules/
-npm-debug.log*
+target/
 
 # Secrets must never enter an image layer.
 .env
@@ -16,13 +15,9 @@ tmp/
 *.sqlite3
 *.db
 
-# Development only material. `tsconfig.json` stays in the context because the
-# build stage compiles with it.
+# Development only material.
 tests/
-coverage/
-dist/
-jest.config.js
-tsconfig.test.json
+rustfmt.toml
 .git/
 .gitignore
 .gitattributes

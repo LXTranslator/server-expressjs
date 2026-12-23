@@ -33,18 +33,16 @@ went stale when the English changed.
 * **An assistant.** A chat that can act on a project through tools, with what it did and
   what it cost recorded per call.
 * **Runs with no configuration.** A bundled offline provider and built in development
-  defaults mean `npm install && npm start` works on a clean clone, with no vendor key and
+  defaults mean `cargo run` works on a clean clone, with no vendor key and
   no database server.
 
 ## How it is built
 
-Express on Node.js 20 or newer, written in strict TypeScript and compiled to CommonJS, with Sequelize over PostgreSQL in production
-and SQLite otherwise. The code is layered — `config`, `core`, `infrastructure`,
-`middleware`, `modules`, `routes`, `workers` — and a layer may call the one below it and
-never the reverse.
+Rust with Axum and Tokio, and SQLx over PostgreSQL in production and SQLite otherwise. It
+compiles to one program. The code is layered — `core`, `infrastructure`, `middleware`,
+`modules` — and a layer may call the one below it and never the reverse.
 
-Heavy work runs on worker threads, so parsing, hashing and provider calls never block the
-event loop. The layers, the data model and the request flow are described in
+Translations run in the background, a few at a time, so an upload answers at once. The layers, the data model and the request flow are described in
 [`architecture.md`](architecture.md); the endpoints are in
 [`../reference/api.md`](../reference/api.md).
 
