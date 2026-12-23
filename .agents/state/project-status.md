@@ -9,7 +9,7 @@ updated: 2026-12-23
 
 ## Snapshot
 
-`lxtranslator_server`, version 0.26.1, proprietary. Rust 1.95 or newer, Axum, Tokio and SQLx
+`lxtranslator_server`, version 0.27.0, proprietary. Rust 1.95 or newer, Axum, Tokio and SQLx
 (PostgreSQL when `PROD=true`, SQLite otherwise).
 
 ## Capabilities
