@@ -25,7 +25,7 @@ pub struct Issues {
 }
 
 impl Issues {
-    fn add(&mut self, path: &str, message: impl Into<String>) {
+    pub fn add(&mut self, path: &str, message: impl Into<String>) {
         self.list.push(json!({ "field": path, "message": message.into() }));
     }
 

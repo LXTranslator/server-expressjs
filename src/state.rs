@@ -9,6 +9,7 @@ use crate::infrastructure::secret_box::{SecretBox, random_token};
 use crate::middleware::rate_limit::Limiters;
 use crate::modules::auth::password;
 use crate::modules::auth::tokens::TokenKeys;
+use crate::modules::files::Jobs;
 use crate::modules::usage::service::UsageBuffer;
 
 pub type App = Arc<State>;
@@ -20,6 +21,7 @@ pub struct State {
     pub limiters: Limiters,
     pub usage: UsageBuffer,
     pub tokens: TokenKeys,
+    pub jobs: Jobs,
     pub http: reqwest::Client,
     /// Hash of a password nobody has, checked when an account does not exist.
     pub decoy_hash: String,
@@ -41,6 +43,7 @@ impl State {
             limiters: Limiters::new(&config.rate_limit),
             usage: UsageBuffer::default(),
             tokens: TokenKeys::new(&config.security)?,
+            jobs: Jobs::new(config.worker_pool_size),
             http: reqwest::Client::new(),
             decoy_hash,
             config,
