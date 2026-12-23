@@ -36,3 +36,14 @@ Baseline: 600 tests in 19 suites, all passing, and a clean type check.
 - Removed the index files and the connector instructions from `AGENTS.md`.
 - Added the repository skills, moving their steps out of `rules/repository.md`.
 - Corrected source paths that still ended in `.js` or `.jsx`, and the policy that called the second factor unimplemented.
+
+### Task 2, refactor/file-service
+
+`src/modules/files/file.service.ts` keeps the file rules. Moved out without edits to the code:
+
+- `file.content.ts`: the locale code and JSON checks. `file.schemas.ts` imports these instead
+  of the service.
+- `file.archive.ts`: the archived copy on disk.
+- `file.pipeline.ts`: running the pipeline and saving its result.
+
+Callers import from the file that owns the function. The service keeps no forwarders.

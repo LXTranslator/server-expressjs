@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import * as fileService from '../../files/file.service';
+import { assertJsonObject } from '../../files/file.content';
 import * as exportFormatService from '../../exportFormats/exportFormat.service';
 import * as translationService from '../../translations/translation.service';
 import { langCodeSchema } from '../../files/file.schemas';
@@ -79,7 +80,7 @@ const uploadFile = defineTool({
           project: access.project,
           namespace: access.namespace,
           actor: context.actor,
-          content: fileService.assertJsonObject(attachment.buffer),
+          content: assertJsonObject(attachment.buffer),
           filename: attachment.safeName,
           sourceLang: args.source_lang,
           targetLangs: args.target_langs,
@@ -324,7 +325,7 @@ const addKeys = defineTool({
       // The checks above leave an attachment whenever no keys were typed.
       const attachment = context.attachment as ChatAttachment;
       const attached = await attempt(
-        () => fileService.assertJsonObject(attachment.buffer),
+        () => assertJsonObject(attachment.buffer),
         { instruction: 'Tell the person what is wrong with the attached document.' },
       );
       if (attached.failure !== null) return attached.failure;

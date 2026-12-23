@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LANG_CODE_PATTERN } from './file.service';
+import { LANG_CODE_PATTERN } from './file.content';
 import { formatIdSchema } from '../exportFormats/exportFormat.schemas';
 
 const langCodeSchema = z
