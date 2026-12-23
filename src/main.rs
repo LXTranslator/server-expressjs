@@ -48,6 +48,7 @@ async fn run() -> Result<(), String> {
     let service = app::router(state.clone()).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, service).with_graceful_shutdown(stop_requested()).await.map_err(|error| error.to_string())?;
 
+    state.jobs.stop().await;
     usage::service::flush(&state).await;
     state.db.close().await;
     info!("Shutdown complete.");

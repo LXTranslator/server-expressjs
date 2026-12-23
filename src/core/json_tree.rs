@@ -101,6 +101,12 @@ pub fn expand(entries: impl IntoIterator<Item = (String, Value)>) -> Result<Valu
     Ok(Value::Object(numbers_first(root)))
 }
 
+/// Keeps each dotted key as one name. A name an export may not hold is left out.
+pub fn collect(entries: impl IntoIterator<Item = (String, Value)>) -> Value {
+    let safe = entries.into_iter().filter(|(key_name, _)| assert_safe(key_name).is_ok());
+    Value::Object(numbers_first(safe.collect()))
+}
+
 /// Puts whole number names first and in order, as every JavaScript reader does. It keeps
 /// an exported file identical line for line to one exported before.
 fn numbers_first(map: Map<String, Value>) -> Map<String, Value> {

@@ -1,6 +1,6 @@
 //! Puts the routes together.
 
-use axum::extract::Request;
+use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -9,8 +9,9 @@ use serde_json::{Value, json};
 
 use crate::core::errors::{AppError, Result};
 use crate::core::time::now_json;
+use crate::infrastructure::ai::Provider;
 use crate::middleware::context;
-use crate::modules::{accounts, auth, namespaces};
+use crate::modules::{accounts, auth, files, namespaces, projects};
 use crate::state::App;
 
 /// What a handler returns: a success envelope or an error.
@@ -36,9 +37,12 @@ pub fn no_content() -> Reply {
 pub fn router(app: App) -> Router {
     let api = Router::new()
         .route("/health", get(health))
+        .route("/providers", get(providers))
         .nest("/auth", auth::handlers::routes())
         .nest("/settings", accounts::handlers::routes())
-        .nest("/namespaces", namespaces::handlers::routes());
+        .nest("/namespaces", namespaces::handlers::routes())
+        .nest("/projects", projects::handlers::routes())
+        .nest("/files", files::handlers::routes());
     Router::new()
         .nest("/api/v1", api)
         .fallback(not_found)
@@ -49,6 +53,14 @@ pub fn router(app: App) -> Router {
 
 async fn health() -> Reply {
     ok(json!({ "status": "ok", "timestamp": now_json() }))
+}
+
+async fn providers(State(app): State<App>) -> Reply {
+    ok(json!({
+        "providers": Provider::list(),
+        "default_provider": app.config.ai.default_provider,
+        "default_model": app.config.ai.default_model,
+    }))
 }
 
 async fn not_found(request: Request) -> AppError {

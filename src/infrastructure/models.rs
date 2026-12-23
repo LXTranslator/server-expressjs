@@ -248,7 +248,7 @@ model!(Translation "translations" false {
 
 impl Translation {
     pub fn public(&self) -> Value {
-        fields!(self; id, translation_key_id, lang_code, translated_text, source_hash, is_manual, updated_at).into()
+        fields!(self; id, translation_key_id, lang_code, translated_text, source_hash, is_manual).into()
     }
 }
 
