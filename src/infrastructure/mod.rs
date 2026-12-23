@@ -3,4 +3,5 @@
 pub mod db;
 pub mod mailer;
 pub mod models;
+pub mod oauth;
 pub mod secret_box;
