@@ -9,6 +9,7 @@ use crate::infrastructure::models::{File, Project};
 use crate::middleware::auth::Auth;
 use crate::modules::account_keys::credentials::Holder;
 use crate::modules::accounts::service::find_by_id;
+use crate::modules::files::service::Scope;
 use crate::modules::namespaces::service::{Access, path_part};
 use crate::state::{App, State};
 use crate::vals;
@@ -29,10 +30,29 @@ fn no_project() -> AppError {
 }
 
 impl ProjectAccess {
+    /// Finds a project by its number, as text.
+    pub async fn find(app: &State, auth: Auth, id: &str) -> Result<Self> {
+        Self::resolve(app, auth, parse_project_id(id).ok_or_else(no_project)?).await
+    }
+
     async fn resolve(app: &State, auth: Auth, id: i64) -> Result<Self> {
         let project = Project::first(&app.db, "WHERE id = ?", vals![id]).await?.ok_or_else(no_project)?;
         let namespace = find_by_id(&app.db, project.namespace_account_id).await?;
         Ok(Self { access: Access::resolve(app, auth, namespace).await?, project })
+    }
+}
+
+impl FileAccess {
+    pub async fn find(app: &State, auth: Auth, id: &str) -> Result<Self> {
+        let missing = || AppError::not_found("That file does not exist.");
+        let id = Id::parse_str(id).map_err(|_| missing())?;
+        let file = File::first(&app.db, "WHERE id = ?", vals![id]).await?.ok_or_else(missing)?;
+        let ProjectAccess { access, project } = ProjectAccess::resolve(app, auth, file.project_id).await?;
+        Ok(Self { access, project, file })
+    }
+
+    pub fn scope(&self) -> Scope<'_> {
+        Scope { project: &self.project, holder: self.access.key_holder() }
     }
 }
 
@@ -52,8 +72,7 @@ impl FromRequestParts<App> for ProjectAccess {
 
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
         let auth = Auth::from_request_parts(parts, app).await?;
-        let id = parse_project_id(&path_part(parts, app, "project").await?).ok_or_else(no_project)?;
-        Self::resolve(app, auth, id).await
+        Self::find(app, auth, &path_part(parts, app, "project").await?).await
     }
 }
 
@@ -62,10 +81,6 @@ impl FromRequestParts<App> for FileAccess {
 
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
         let auth = Auth::from_request_parts(parts, app).await?;
-        let missing = || AppError::not_found("That file does not exist.");
-        let id = Id::parse_str(&path_part(parts, app, "file").await?).map_err(|_| missing())?;
-        let file = File::first(&app.db, "WHERE id = ?", vals![id]).await?.ok_or_else(missing)?;
-        let ProjectAccess { access, project } = ProjectAccess::resolve(app, auth, file.project_id).await?;
-        Ok(Self { access, project, file })
+        Self::find(app, auth, &path_part(parts, app, "file").await?).await
     }
 }

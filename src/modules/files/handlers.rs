@@ -8,7 +8,7 @@ use axum::routing::{get, patch, post};
 use serde_json::json;
 
 use super::languages;
-use super::service::{self, Scope};
+use super::service;
 use super::upload::Upload;
 use crate::app::{Reply, accepted, no_content, ok};
 use crate::core::validate::{List, OneOf, raw_text, uuid};
@@ -33,12 +33,6 @@ pub fn routes() -> Router<App> {
         .route("/{file}/download", get(download))
         .route("/{file}/languages", post(add_languages))
         .route("/{file}/reprocess", post(reprocess))
-}
-
-impl FileAccess {
-    fn scope(&self) -> Scope<'_> {
-        Scope { project: &self.project, holder: self.access.key_holder() }
-    }
 }
 
 async fn show(found: FileAccess) -> Reply {

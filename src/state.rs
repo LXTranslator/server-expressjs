@@ -9,6 +9,7 @@ use crate::infrastructure::secret_box::{SecretBox, random_token};
 use crate::middleware::rate_limit::Limiters;
 use crate::modules::auth::password;
 use crate::modules::auth::tokens::TokenKeys;
+use crate::modules::chat::log::ChatLogBuffer;
 use crate::modules::files::Jobs;
 use crate::modules::usage::service::UsageBuffer;
 
@@ -20,6 +21,7 @@ pub struct State {
     pub mailer: Mailer,
     pub limiters: Limiters,
     pub usage: UsageBuffer,
+    pub chat_log: ChatLogBuffer,
     pub tokens: TokenKeys,
     pub jobs: Jobs,
     pub http: reqwest::Client,
@@ -42,6 +44,7 @@ impl State {
             mailer: Mailer::new(&config.mail),
             limiters: Limiters::new(&config.rate_limit),
             usage: UsageBuffer::default(),
+            chat_log: ChatLogBuffer::default(),
             tokens: TokenKeys::new(&config.security)?,
             jobs: Jobs::new(config.worker_pool_size),
             http: reqwest::Client::new(),

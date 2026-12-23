@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use crate::config;
 use crate::core::errors::{AppError, Result};
 use crate::core::filename::{has_json_extension, sanitize_upload};
-use crate::middleware::body::media_type;
+use crate::middleware::body::{Body, media_type};
 use crate::state::App;
 
 const MEDIA_TYPES: [&str; 3] = ["application/json", "text/json", "application/octet-stream"];
@@ -143,5 +143,24 @@ impl FromRequest<App> for Upload {
             .await?
             .0
             .ok_or_else(|| AppError::bad_request("No file was uploaded. Attach one under the \"file\" field."))
+    }
+}
+
+/// A body that may come with a file: a form, or the usual JSON when nothing is attached.
+pub struct Attachable {
+    pub file: Option<Upload>,
+    pub body: Body,
+}
+
+impl FromRequest<App> for Attachable {
+    type Rejection = AppError;
+
+    async fn from_request(request: Request, app: &App) -> Result<Self> {
+        if media_type(request.headers()) != "multipart/form-data" {
+            return Ok(Self { file: None, body: Body::from_request(request, app).await? });
+        }
+        let (mut file, fields) = Upload::read(request, app).await?;
+        let fields = file.as_mut().map_or(fields, |file| file.fields.take());
+        Ok(Self { file, body: Body::new(fields) })
     }
 }

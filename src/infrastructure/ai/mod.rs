@@ -9,6 +9,7 @@ mod prompt;
 
 use std::time::Duration;
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 /// Why a vendor call failed, which decides whether another key is worth trying.
@@ -85,7 +86,8 @@ pub struct Offer {
     /// The first model is the default. Empty when the vendor serves no embeddings.
     pub embedding_models: &'static [&'static str],
     supports_caching: bool,
-    requires_network: bool,
+    /// False for the built in provider, which translates nothing.
+    pub requires_network: bool,
 }
 
 static MOCK: Offer = Offer {
@@ -157,10 +159,10 @@ impl Offer {
 }
 
 /// One tool the assistant may call, with a JSON Schema for its arguments.
-#[derive(Debug, Clone)]
+#[derive(Debug, Deserialize)]
 pub struct Tool {
-    pub name: &'static str,
-    pub description: &'static str,
+    pub name: String,
+    pub description: String,
     pub parameters: Value,
 }
 
@@ -193,7 +195,7 @@ pub struct Link<'a> {
 }
 
 impl Provider {
-    const ALL: [Self; 4] = [Self::Mock, Self::Openai, Self::Anthropic, Self::Openrouter];
+    pub const ALL: [Self; 4] = [Self::Mock, Self::Openai, Self::Anthropic, Self::Openrouter];
 
     pub fn find(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|provider| provider.offer().name == name)

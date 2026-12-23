@@ -1,0 +1,429 @@
+[
+  {
+    "name": "switch_namespace",
+    "description": "Change the namespace the conversation is acting in, to the person’s own namespace or to an organization they belong to. Use this before working with projects that live somewhere else.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "description": "The routing handle of the namespace, for example \"acme_corp\"."
+        }
+      },
+      "required": [
+        "namespace"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_projects",
+    "description": "List the projects in the namespace the conversation is currently acting in.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_project",
+    "description": "Create a NEW project in the current namespace. A JSON locale file attached to the message is uploaded into it and translated; without one the project is created empty. To put a file into a project that already exists, use upload_file instead: never suggest deleting or recreating a project for that.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Project name, unique within the namespace."
+        },
+        "description": {
+          "type": "string",
+          "description": "What the project is for."
+        },
+        "source_lang": {
+          "type": "string",
+          "description": "Locale of the attached file, such as en_us. Defaults to en_us."
+        },
+        "target_langs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Locales to translate the attached file into, such as [\"th_th\"]."
+        },
+        "ai_provider": {
+          "type": "string",
+          "description": "Platform the project translates on, such as openrouter. Omit to use the platform the account already holds a credential for. Call list_platforms if unsure."
+        },
+        "ai_model": {
+          "type": "string",
+          "description": "Model on that platform, such as deepseek/deepseek-v4-flash. Omit for the platform default."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "upload_file",
+    "description": "Upload the JSON locale file attached to this message into a project that already exists, and translate it into the given languages. Use this whenever the project is already there; create_project is only for making a new one.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "integer",
+          "description": "Project to upload into."
+        },
+        "target_langs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Locales to translate into, such as [\"ja_jp\", \"zh_cn\"]."
+        },
+        "source_lang": {
+          "type": "string",
+          "description": "Locale of the attached file, such as en_us. Defaults to en_us."
+        }
+      },
+      "required": [
+        "project_id",
+        "target_langs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_files",
+    "description": "List the files already uploaded into a project, with the status of each.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "integer",
+          "description": "Project identifier."
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "check_project_languages",
+    "description": "Report the languages configured on a project: the master language, the source of each file, and every target locale.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "integer",
+          "description": "Project identifier."
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_project_description",
+    "description": "Read the description of a project.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "integer",
+          "description": "Project identifier."
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_project_description",
+    "description": "Replace the description of a project. Pass an empty string to clear it.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "integer",
+          "description": "Project identifier."
+        },
+        "description": {
+          "type": "string",
+          "description": "New description."
+        }
+      },
+      "required": [
+        "project_id",
+        "description"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_platforms",
+    "description": "List the AI platforms and models a project may be set to, and say which ones this account holds a credential for. Call this before setting a platform or model that was named from memory.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_project_ai",
+    "description": "Set the AI platform and model projects translate with, for example openrouter and deepseek/deepseek-v4-flash. Change one project, several at once wherever they live, or every project the person can reach. Changing the platform without naming a model uses that platform default.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Projects to change. One identifier for a single project, several for a batch. They may sit in different namespaces. Omit when using all_projects."
+        },
+        "all_projects": {
+          "type": "boolean",
+          "description": "Change every project the person can reach, in their own namespace and in every organization they belong to."
+        },
+        "ai_provider": {
+          "type": "string",
+          "description": "Platform name, such as openrouter. Omit to keep the current one."
+        },
+        "ai_model": {
+          "type": "string",
+          "description": "Model on that platform, such as deepseek/deepseek-v4-flash. Omit for the platform default."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_languages",
+    "description": "Add target languages to the files of one project, several projects, or every project in the current namespace. Add one locale, a list of them, or every locale already in use elsewhere. Languages already present are left alone.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "target_langs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Locales to add. One for a single language, several for a batch, such as [\"th_th\", \"ja_jp\"]. Omit when using all_langs."
+        },
+        "all_langs": {
+          "type": "boolean",
+          "description": "Add every language already in use across the projects the person can reach, bringing these projects up to that set. Not every locale that exists."
+        },
+        "project_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Projects to add them to. Omit when using all_projects."
+        },
+        "all_projects": {
+          "type": "boolean",
+          "description": "Add to every project in the current namespace."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_export_formats",
+    "description": "List the shapes a locale file can be downloaded in for the current namespace, including the three built in ones, each with a sample of what it produces. Call this before creating a format: a flat dotted key map and a nested one both ship already.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_export_format",
+    "description": "Create a new shape for downloaded locale files in the current namespace. A format is described by four choices, never by a template string: leaf_shape STRING with nested false gives {\"greeting.hello\": \"สวัสดี\"}; leaf_shape STRING with nested true gives {\"greeting\": {\"hello\": \"สวัสดี\"}}; leaf_shape OBJECT gives a leaf carrying named fields, for example {\"greeting\": {\"hello\": {\"value\": \"สวัสดี\", \"hash\": \"...\"}}}. Translate what the person asks for into these choices, then show them the preview.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "format_id": {
+          "type": "string",
+          "description": "Identifier a download names this format by, 2 to 50 lowercase letters, digits and underscores. Cannot be \"default\", \"key_value\" or \"flat_key_value\", which are built in."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human readable name shown in a dropdown."
+        },
+        "description": {
+          "type": "string",
+          "description": "What this shape is for, for the person choosing it later."
+        },
+        "leaf_shape": {
+          "type": "string",
+          "enum": [
+            "STRING",
+            "OBJECT"
+          ],
+          "description": "STRING writes the translation directly. OBJECT writes an object carrying value_field and hash_field. Defaults to OBJECT."
+        },
+        "value_field": {
+          "type": "string",
+          "description": "Field holding the translation. OBJECT only. Defaults to \"value\"."
+        },
+        "hash_field": {
+          "type": "string",
+          "description": "Field holding the fingerprint of the English master. OBJECT only. Defaults to \"hash\". Pass null for a leaf with no fingerprint."
+        },
+        "nested": {
+          "type": "boolean",
+          "description": "True expands greeting.hello into nested objects. False keeps the dotted path as one key. Defaults to true."
+        }
+      },
+      "required": [
+        "format_id",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_file",
+    "description": "Create a new locale file in a project from keys named in the conversation, with no attachment involved. Use this whenever somebody dictates the strings, for example \"create corp.json with hello.owner saying Hello Owner\". upload_file is for a file attached to the message; this is for one described in words. Never ask somebody to attach a placeholder document in order to get a file created.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "integer",
+          "description": "Project to create the file in."
+        },
+        "filename": {
+          "type": "string",
+          "description": "Name for the file, such as corp.json. The .json extension is added if missing."
+        },
+        "keys": {
+          "type": "object",
+          "description": "The strings, as English source text, for example {\"hello.owner\": \"Hello Owner!\"}. A dotted name is a path, exactly as in an uploaded document.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "target_langs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Locales to translate into, such as [\"ja_jp\", \"th_th\"]."
+        },
+        "source_lang": {
+          "type": "string",
+          "description": "Locale the keys are written in. Defaults to en_us."
+        }
+      },
+      "required": [
+        "project_id",
+        "filename",
+        "keys"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_keys",
+    "description": "Add new keys to a file that already exists, keeping its file id and everything already in it. An existing key is left exactly as it is, with its translations and any manual correction; only names the file does not have are added and translated, into the languages the file already carries. The keys come either from the JSON file attached to this message, or from the keys argument when somebody types them into the conversation. Use this whenever somebody wants to add, merge or append strings to a file. Never tell them a file cannot be added to, and never upload a second file to do it: that would make a new file id and pay to translate everything again.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "description": "File to add the keys to, from list_files."
+        },
+        "keys": {
+          "type": "object",
+          "description": "Keys to add, as English source strings, for example {\"menu.start\": \"Start\"}. A dotted name is a path, exactly as in an uploaded document. Omit when a file is attached to the message.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "file_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "export_file",
+    "description": "Offer the person a download of a translated file, as a button under the answer. Name a locale to offer that one language as JSON; omit it to offer every language in one zip archive. export_format chooses the shape of the documents, from the formats the namespace offers; call list_export_formats when the person describes a shape rather than naming one. filename is what the download saves as, when they ask for a particular name. Use this whenever somebody asks for a file, for their translations, or to export something: it is the only way to hand them one.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "description": "File to export, from list_files."
+        },
+        "lang": {
+          "type": "string",
+          "description": "Locale to export, such as th_th. Omit to offer every locale in one zip archive."
+        },
+        "export_format": {
+          "type": "string",
+          "description": "Shape of the documents, such as flat_key_value. Defaults to the value and hash shape."
+        },
+        "filename": {
+          "type": "string",
+          "description": "What the download saves as, when the person asks for a particular name, such as \"thai_strings\". The extension is corrected to match what is actually being sent. Omit for the locale name, or langs.zip for an archive."
+        }
+      },
+      "required": [
+        "file_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "find_chat",
+    "description": "Search this person’s earlier conversations in the current namespace, by meaning when an embedding model is configured and by text otherwise.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What to look for."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "How many results, at most 20."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "stop",
+    "description": "Finish the turn. Call this when the work is done or cannot continue, with a short summary for the person.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "description": "What to tell the person."
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

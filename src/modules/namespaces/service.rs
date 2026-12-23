@@ -37,6 +37,16 @@ impl Access {
         if self.namespace.kind == AccountType::Org { self.require(Role::Admin) } else { Ok(()) }
     }
 
+    /// Finds a namespace by its handle or its identifier.
+    pub async fn find(app: &State, auth: Auth, identifier: &str) -> Result<Self> {
+        // A user id never holds a hyphen, so this can only be an identifier.
+        let namespace = match Id::parse_str(identifier) {
+            Ok(id) if identifier.contains('-') => find_by_id(&app.db, id).await?,
+            _ => find_first(&app.db, "user_id = ?", vals![identifier]).await?,
+        };
+        Self::resolve(app, auth, namespace).await
+    }
+
     /// Checks the account against a namespace that was found, or not.
     pub async fn resolve(app: &State, auth: Auth, namespace: Option<Account>) -> Result<Self> {
         let missing = || AppError::not_found("That namespace does not exist.");
@@ -63,29 +73,27 @@ impl FromRequestParts<App> for Access {
 
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
         let auth = Auth::from_request_parts(parts, app).await?;
-        let identifier = path_part(parts, app, "namespace").await?;
-        // A user id never holds a hyphen, so this can only be an identifier.
-        let namespace = match Id::parse_str(&identifier) {
-            Ok(id) if identifier.contains('-') => find_by_id(&app.db, id).await?,
-            _ => find_first(&app.db, "user_id = ?", vals![identifier]).await?,
-        };
-        Self::resolve(app, auth, namespace).await
+        Self::find(app, auth, &path_part(parts, app, "namespace").await?).await
     }
 }
 
 /// The account's own namespace, then its organizations.
 pub async fn list(app: &State, account: &Account) -> Result<Vec<Value>> {
-    let with_role = |account: &Account, role: Role| {
-        let mut entry = account.member();
+    let with_role = |(namespace, role): (Account, Role)| {
+        let mut entry = namespace.member();
         entry["role"] = role.json();
         entry
     };
+    Ok(reachable(app, account).await?.into_iter().map(with_role).collect())
+}
+
+pub async fn reachable(app: &State, account: &Account) -> Result<Vec<(Account, Role)>> {
     let memberships = OrgMember::find(&app.db, "WHERE user_account_id = ?", vals![account.id]).await?;
     let ids: Vec<Id> = memberships.iter().map(|membership| membership.org_account_id).collect();
-    let organizations = accounts_by_id(app, &ids).await?;
-    let mut namespaces = vec![with_role(account, Role::Owner)];
+    let mut organizations = accounts_by_id(app, &ids).await?;
+    let mut namespaces = vec![(account.clone(), Role::Owner)];
     namespaces.extend(
-        memberships.iter().filter_map(|entry| Some(with_role(organizations.get(&entry.org_account_id)?, entry.role))),
+        memberships.iter().filter_map(|entry| Some((organizations.remove(&entry.org_account_id)?, entry.role))),
     );
     Ok(namespaces)
 }

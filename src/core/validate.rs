@@ -283,6 +283,11 @@ impl<'a> Fields<'a> {
         Self::new(Some(input), "query")
     }
 
+    /// What a model sent for one of the assistant's tools.
+    pub fn arguments(input: &'a Value) -> Result<Self> {
+        Self::new(Some(input), "arguments")
+    }
+
     fn new(input: Option<&'a Value>, source: &'static str) -> Result<Self> {
         match input {
             Some(Value::Object(values)) => {
