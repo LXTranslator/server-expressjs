@@ -23,8 +23,8 @@ updated: 2026-12-23
 4. **Provider API keys are user data, not configuration.** They arrive through
    the API, are encrypted with `encryptSecret` before they touch the database,
    and are decrypted in exactly one function anywhere in the application:
-   `loadDecryptedKeys` in `accountKeys/accountKey.service.ts`. Translation and
-   the assistant both go through it. A project holds no credentials, so nothing
+   `loadDecryptedKeys` in `accountKeys/credentialChain.service.ts`. Translation
+   and the assistant both go through it. A project holds no credentials, so nothing
    below the account layer ever needs to decrypt anything.
 5. **No endpoint returns a key.** The `account_api_keys` model excludes the
    secret from every default query through its `defaultScope`. Reading it

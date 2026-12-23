@@ -2,7 +2,7 @@ import config from '../../config';
 import logger from '../../core/logger';
 import { Project, File } from '../../infrastructure/database/models';
 import { getProvider, isKnownProvider } from '../../infrastructure/ai/providers';
-import * as accountKeyService from '../accountKeys/accountKey.service';
+import * as credentialChain from '../accountKeys/credentialChain.service';
 import { BadRequestError, ConflictError } from '../../core/errors';
 import * as fileService from '../files/file.service';
 import type { AccountInstance, ProjectInstance, ProjectPublicJson } from '../../infrastructure/database/models';
@@ -12,7 +12,7 @@ import type { AccountInstance, ProjectInstance, ProjectPublicJson } from '../../
  *
  * A project chooses a platform and a model. It holds no credentials of its own:
  * those belong to the namespace that owns it, and to the person acting in it,
- * and are resolved by `accountKeys/accountKey.service.js` when a provider call
+ * and are resolved by `accountKeys/credentialChain.service.ts` when a provider call
  * is about to be made.
  *
  * That split is deliberate. A credential is a billing relationship and belongs
@@ -63,7 +63,7 @@ async function listProjects(namespaceAccountId: string): Promise<ProjectPublicJs
 async function createProject(namespaceAccountId: string, input: { name: string; description?: string; ai_provider?: string; ai_model?: string; }, { actorAccountId }: { actorAccountId?: string; } = {}): Promise<ProjectPublicJson> {
   const configured =
     input.ai_provider === undefined
-      ? await accountKeyService.findConfiguredProvider({ namespaceAccountId, actorAccountId })
+      ? await credentialChain.findConfiguredProvider({ namespaceAccountId, actorAccountId })
       : null;
 
   const providerName = input.ai_provider ?? configured ?? config.ai.defaultProvider;

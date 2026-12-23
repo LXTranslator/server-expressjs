@@ -1,7 +1,7 @@
 import logger from '../../core/logger';
 import { sequelize, TranslationKey, Translation } from '../../infrastructure/database/models';
 import { translationPool } from '../../workers/pool';
-import * as accountKeyService from '../accountKeys/accountKey.service';
+import * as credentialChain from '../accountKeys/credentialChain.service';
 import type { CreationAttributes, Transaction } from 'sequelize';
 import type { AccountInstance, FileInstance, ProjectInstance, TranslationInstance, TranslationKeyInstance } from '../../infrastructure/database/models';
 import type { PipelineResult } from '../../workers/pipeline';
@@ -192,7 +192,7 @@ async function processFile({
   try {
     await file.update({ status: 'PROCESSING', errorMessage: null });
 
-    const keys = await accountKeyService.loadDecryptedKeys({
+    const keys = await credentialChain.loadDecryptedKeys({
       namespace,
       actor,
       provider: project.aiProvider,
@@ -209,7 +209,7 @@ async function processFile({
     });
 
     await persistPipelineResult(file, result);
-    await accountKeyService.recordKeyAttempts(attempts);
+    await credentialChain.recordKeyAttempts(attempts);
 
     logger.info('File processed.', {
       fileId: file.id,
@@ -223,7 +223,7 @@ async function processFile({
       kind: (error as Partial<TranslationJobError>).kind ?? null,
     });
 
-    await accountKeyService.recordKeyAttempts((error as Partial<TranslationJobError>).attempts ?? []);
+    await credentialChain.recordKeyAttempts((error as Partial<TranslationJobError>).attempts ?? []);
 
     // The stored message is already client safe: it originates either from the
     // application's own error taxonomy or from the provider error categories.

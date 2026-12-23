@@ -12,13 +12,13 @@ import {
   AiChatLog,
   AiChatSession,
 } from '../src/infrastructure/database/models';
-import * as accountKeyService from '../src/modules/accountKeys/accountKey.service';
+import * as credentialChain from '../src/modules/accountKeys/credentialChain.service';
 import { runWithKeyFallback } from '../src/infrastructure/ai/keyFallback';
 import { ProviderError, PROVIDER_ERROR_KINDS } from '../src/infrastructure/ai/providerError';
 import type { Express } from 'express';
 import type { ApiJson } from './helpers/testApp';
 import type { AccountInstance, AiChatSessionInstance } from '../src/infrastructure/database/models';
-import type { DecryptedKey } from '../src/modules/accountKeys/accountKey.service';
+import type { DecryptedKey } from '../src/modules/accountKeys/credentialChain.service';
 
 /*
  * Account level AI configuration.
@@ -283,7 +283,7 @@ describe('account AI configuration', () => {
     async function loadChain(namespaceId: string, actorId: string): Promise<DecryptedKey[]> {
       const namespace = (await Account.findByPk(namespaceId)) as AccountInstance;
       const actor = (await Account.findByPk(actorId)) as AccountInstance;
-      return accountKeyService.loadDecryptedKeys({ namespace, actor });
+      return credentialChain.loadDecryptedKeys({ namespace, actor });
     }
 
     beforeAll(async () => {
@@ -380,7 +380,7 @@ describe('account AI configuration', () => {
     it('records the failure against the credential that failed', async () => {
       const chain = await loadChain(orgAccount.id, memberAccount.id);
 
-      await accountKeyService.recordKeyAttempts([
+      await credentialChain.recordKeyAttempts([
         { keyId: chain[0].id, outcome: 'FAILED', kind: 'QUOTA' },
         { keyId: chain[chain.length - 1].id, outcome: 'SUCCESS' },
       ]);
@@ -468,7 +468,7 @@ describe('account AI configuration', () => {
      */
     async function chainFor(provider?: string): Promise<DecryptedKey[]> {
       const account = (await Account.findByPk(platformAccount.id)) as AccountInstance;
-      return accountKeyService.loadDecryptedKeys({
+      return credentialChain.loadDecryptedKeys({
         namespace: account,
         actor: account,
         provider,
