@@ -32,9 +32,32 @@ updated: 2026-12-23
    security relevant, or password storage.
 6. **Compare secrets in constant time.** Use `safeEquals`, which wraps
    `crypto.timingSafeEqual`, not `===`.
-7. **Transport encryption is the deployment's responsibility.** Terminate TLS
-   1.2 or newer in front of the server, and set `TRUST_PROXY=true` so the real
-   client address is recorded.
+7. **Inbound transport encryption is the deployment's responsibility.** Terminate TLS
+   1.3 in front of the server, and set `TRUST_PROXY=true` so the real client address is
+   recorded.
+8. **Nothing stored or sent may rest on RSA or an elliptic curve alone.** See the next
+   section before adding any cryptography.
+
+## Quantum computers
+
+A quantum computer breaks RSA and elliptic curves. It does not break AES 256, SHA-256, HMAC,
+scrypt or bcrypt: NIST keeps AES at every key length. So the risk is traffic that
+is recorded now and decrypted later, and the answer is a hybrid key exchange.
+
+| Where | Protection |
+|---|---|
+| Stored API keys and second factor secrets | AES 256 GCM. No public key is involved. |
+| Access tokens | HMAC SHA-256. No public key is involved. |
+| Outgoing HTTPS, PostgreSQL and mail | TLS 1.3 offering X25519MLKEM768 (ML-KEM-768, FIPS 203, joined to X25519) first. `tests/quantum_safe.rs` checks what each connection really sends. |
+| Incoming HTTPS | Set in the proxy in front. nginx built with OpenSSL 3.5 or newer offers X25519MLKEM768 by default, unless `ssl_ecdh_curve` leaves it out. |
+
+- The hybrid is used only when the other side supports it. Otherwise TLS falls back to X25519.
+- Certificates still carry RSA or elliptic curve signatures. That matters only to somebody
+  who has a quantum computer during the connection, so recorded traffic stays safe.
+- Do not wrap stored secrets in ML-KEM. The server would hold both halves of the key pair
+  beside the passphrase, so it adds failure modes and no protection.
+- With `SMTP_SECURE=false`, mail is encrypted only if the mail server offers it. Use
+  `SMTP_SECURE=true` when the mail server is not on a private network.
 
 ## Known trade off
 
