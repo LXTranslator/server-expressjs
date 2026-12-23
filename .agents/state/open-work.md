@@ -9,7 +9,7 @@ updated: 2026-12-23
 
 ## In Flight
 
-- Code structure: tasks and progress are in [[2026-12-23-code-structure]].
+- Release 0.26.1: merging pull request #51 and tagging `v0.26.1` wait for the owner. See [[2026-12-23-code-structure]].
 
 ## Undecided
 
