@@ -12,6 +12,7 @@ use crate::modules::auth::{api_tokens, sessions};
 use crate::state::App;
 
 /// The signed in account and the session or API token it used.
+#[derive(Clone)]
 pub struct Auth {
     pub account: Account,
     pub session: Session,

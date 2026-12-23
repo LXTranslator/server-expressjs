@@ -5,7 +5,7 @@ use std::time::Duration;
 use lxtranslator_server::config::Config;
 use lxtranslator_server::core::logger;
 use lxtranslator_server::modules::auth::{challenges, oauth, tokens};
-use lxtranslator_server::modules::usage;
+use lxtranslator_server::modules::{chat, usage};
 use lxtranslator_server::state::{App, State};
 use lxtranslator_server::{app, error, info, warn};
 use tokio::net::TcpListener;
@@ -43,12 +43,14 @@ async fn run() -> Result<(), String> {
     }
 
     tokio::spawn(usage::service::flush_forever(state.clone()));
+    tokio::spawn(chat::log::flush_forever(state.clone()));
     tokio::spawn(purge_forever(state.clone()));
 
     let service = app::router(state.clone()).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, service).with_graceful_shutdown(stop_requested()).await.map_err(|error| error.to_string())?;
 
     state.jobs.stop().await;
+    chat::log::flush(&state).await;
     usage::service::flush(&state).await;
     state.db.close().await;
     info!("Shutdown complete.");

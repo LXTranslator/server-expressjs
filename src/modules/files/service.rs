@@ -29,7 +29,7 @@ pub async fn list(app: &State, project: i64) -> Result<Vec<Value>> {
 }
 
 /// Reads an uploaded document, which must be an object. Also gives its text without a byte order mark.
-fn parse(bytes: &[u8]) -> Result<(Value, &[u8])> {
+pub fn parse(bytes: &[u8]) -> Result<(Value, &[u8])> {
     let text = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(bytes);
     let value: Value = serde_json::from_slice(text)
         .map_err(|error| AppError::bad_request(format!("The file is not valid JSON: {error}")))?;

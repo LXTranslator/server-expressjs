@@ -3,7 +3,7 @@
 use std::sync::LazyLock;
 
 use aws_lc_rs::digest;
-use regex::Regex;
+use regex::{Match, Regex};
 use serde_json::{Value, json};
 
 use super::{AiResult, Answer, FailureKind, Message, ProviderError, Tool, ToolCall};
@@ -32,7 +32,7 @@ pub fn translate(api_key: &str, target: &str, texts: &[String]) -> AiResult<Vec<
 
 /// `#call:tool_name {"argument": 1}` in a prompt makes the mock call that tool.
 static DIRECTIVE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?s)#call:([a-z_]{1,40})(?:[ \t]+(\{.*?\}))?").expect("the pattern compiles"));
+    LazyLock::new(|| Regex::new(r"(?s)#call:([a-z_]{1,40})(?:[ \t]+(\{.*))?").expect("the pattern compiles"));
 
 pub fn chat(api_key: &str, messages: &[Message], tools: &[Tool]) -> AiResult<Answer> {
     check_key(api_key)?;
@@ -59,7 +59,9 @@ pub fn chat(api_key: &str, messages: &[Message], tools: &[Tool]) -> AiResult<Ans
     if let Some(found) = DIRECTIVE.captures(last_user) {
         let name = &found[1];
         if tools.iter().any(|tool| tool.name == name) && !answered.contains(&name) {
-            let arguments = found.get(2).and_then(|raw| serde_json::from_str::<Value>(raw.as_str()).ok());
+            // Whatever follows the object is ordinary text.
+            let read = |raw: Match| serde_json::Deserializer::from_str(raw.as_str()).into_iter().next()?.ok();
+            let arguments: Option<Value> = found.get(2).and_then(read);
             let call = ToolCall {
                 id: format!("mock_call_{}", answered.len() + 1),
                 name: name.to_owned(),

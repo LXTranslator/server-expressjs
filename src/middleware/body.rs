@@ -17,6 +17,10 @@ pub const MAX_BODY_BYTES: usize = 1024 * 1024;
 pub struct Body(Option<Value>);
 
 impl Body {
+    pub fn new(value: Value) -> Self {
+        Self(Some(value))
+    }
+
     pub fn fields(&self) -> Result<Fields<'_>> {
         Fields::body(self.0.as_ref())
     }

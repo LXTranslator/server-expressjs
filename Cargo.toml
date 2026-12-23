@@ -2,7 +2,7 @@
 name = "lxtranslator_server"
 version = "0.26.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 description = "LXTranslator translation management backend built on Axum."
 authors = ["Jetsada Wijit"]
 license-file = "LICENSE"

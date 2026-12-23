@@ -21,6 +21,8 @@ pub static FIELD_NAME: LazyLock<Regex> =
 /// How each text is written into a document.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Format {
+    pub id: String,
+    pub name: String,
     /// `None` writes the text on its own.
     pub value_field: Option<String>,
     pub hash_field: Option<String>,
@@ -67,6 +69,8 @@ impl BuiltIn {
 
     fn format(&self) -> Format {
         Format {
+            id: self.id.to_owned(),
+            name: self.name.to_owned(),
             value_field: self.fields.map(|(value, _)| value.to_owned()),
             hash_field: self.fields.map(|(_, hash)| hash.to_owned()),
             nested: self.nested,
@@ -151,7 +155,13 @@ pub async fn resolve(app: &State, namespace: Id, id: Option<&str>) -> Result<For
     let format = ExportFormat::first(&app.db, ONE, vals![namespace, id])
         .await?
         .ok_or_else(|| AppError::not_found(format!("This namespace has no export format called \"{id}\".")))?;
-    Ok(Format { value_field: format.value_field, hash_field: format.hash_field, nested: format.nested })
+    Ok(Format {
+        id: format.format_id,
+        name: format.name,
+        value_field: format.value_field,
+        hash_field: format.hash_field,
+        nested: format.nested,
+    })
 }
 
 pub async fn create(app: &State, namespace: Id, id: String, name: String, input: Input) -> Result<Value> {
