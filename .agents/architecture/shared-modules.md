@@ -19,4 +19,6 @@ Written once and meant to be reused rather than copied again:
 * `src/modules/auth/auth.http.ts` for any route that starts a session.
 * `defineTool` in `src/modules/chat/tools/shared.ts` for a new assistant tool, so its
   handler is typed from its argument schema.
+* `src/modules/files/file.content.ts` for checking a locale document or a locale code, and
+  `file.pipeline.ts` beside it for running the pipeline over a file.
 * `src/infrastructure/ai/types.ts` for the shapes every AI adapter speaks.

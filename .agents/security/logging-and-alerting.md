@@ -20,7 +20,7 @@ updated: 2026-12-23
 | Organization membership changes | info | `org.service.ts` |
 | Credential added, updated, removed, reordered | info | `project.service.ts` |
 | Credential failed to decrypt | error | `project.service.ts` |
-| File uploaded, processed, failed | info / error | `file.service.ts` |
+| File uploaded, processed, failed | info / error | `file.service.ts`, `file.pipeline.ts` |
 | Worker crashed | error | `pool.ts` |
 | Expected request failure | warn | `errorHandler.ts` |
 | Unhandled error, with stack | error | `errorHandler.ts` |

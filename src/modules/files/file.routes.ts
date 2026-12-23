@@ -9,6 +9,8 @@ import requireAdmin from '../../middleware/requireAdmin';
 import { BadRequestError } from '../../core/errors';
 import * as namespaceService from '../namespaces/namespace.service';
 import * as fileService from './file.service';
+import { assertJsonObject } from './file.content';
+import { processFile } from './file.pipeline';
 import * as translationService from '../translations/translation.service';
 import * as exportFormatService from '../exportFormats/exportFormat.service';
 import * as translationSchemas from '../translations/translation.schemas';
@@ -264,7 +266,7 @@ router.post(
       project: req.project,
       namespace: req.namespace,
       actor: req.account,
-      content: fileService.assertJsonObject(req.file.buffer),
+      content: assertJsonObject(req.file.buffer),
     });
 
     res.status(202).json({
@@ -286,7 +288,7 @@ router.post(
     // That text is English whatever the file was uploaded in. Passing the
     // file's own source language here would translate English to English again,
     // spending quota to make the master worse.
-    fileService.processFile({
+    processFile({
       file: req.fileRecord,
       project: req.project,
       namespace: req.namespace,

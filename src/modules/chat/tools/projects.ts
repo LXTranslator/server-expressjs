@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import * as projectService from '../../projects/project.service';
 import * as fileService from '../../files/file.service';
+import { assertJsonObject } from '../../files/file.content';
 import * as accountKeyService from '../../accountKeys/accountKey.service';
 import { listProviders, getProvider } from '../../../infrastructure/ai/providers';
 import { langCodeSchema } from '../../files/file.schemas';
@@ -234,7 +235,7 @@ const createProject = defineTool({
           project: (await projectService.findProjectInstance(project.id)) as ProjectInstance,
           namespace: context.namespace,
           actor: context.actor,
-          content: fileService.assertJsonObject(attachment.buffer),
+          content: assertJsonObject(attachment.buffer),
           filename: attachment.safeName,
           sourceLang: args.source_lang,
           targetLangs,

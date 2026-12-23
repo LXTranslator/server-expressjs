@@ -15,7 +15,7 @@ import logger from '../src/core/logger';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import config from '../src/config';
-import * as fileService from '../src/modules/files/file.service';
+import { resolveUploadPath } from '../src/modules/files/file.archive';
 import type { Express } from 'express';
 import type { ApiJson } from './helpers/testApp';
 import type { Test } from 'supertest';
@@ -435,7 +435,7 @@ describe('archived uploads', () => {
 
   it('writes the archived copy inside the storage root', async () => {
     const file = await uploadFile('archived.json');
-    const { storedPath, directory } = fileService.resolveUploadPath(project.id, file.id);
+    const { storedPath, directory } = resolveUploadPath(project.id, file.id);
 
     const root = path.resolve(config.upload.storageDir);
     expect(directory.startsWith(root + path.sep)).toBe(true);
@@ -447,7 +447,7 @@ describe('archived uploads', () => {
 
   it('names the copy after the file id, never after the submitted name', async () => {
     const file = await uploadFile('traversal_probe.json');
-    const { storedPath } = fileService.resolveUploadPath(project.id, file.id);
+    const { storedPath } = resolveUploadPath(project.id, file.id);
 
     expect(path.basename(storedPath)).toBe(`${file.id}.json`);
     expect(storedPath).not.toContain('traversal_probe');
@@ -463,7 +463,7 @@ describe('archived uploads', () => {
     expect(response.status).toBe(202);
 
     const file = response.body.data.file;
-    const { storedPath } = fileService.resolveUploadPath(project.id, file.id);
+    const { storedPath } = resolveUploadPath(project.id, file.id);
     const root = path.resolve(config.upload.storageDir);
 
     expect(storedPath.startsWith(root + path.sep)).toBe(true);
@@ -472,14 +472,14 @@ describe('archived uploads', () => {
   });
 
   it('refuses to resolve a path outside the storage root', () => {
-    expect(() => fileService.resolveUploadPath('../../etc', 'passwd')).toThrow(
+    expect(() => resolveUploadPath('../../etc', 'passwd')).toThrow(
       /outside the storage directory/i,
     );
   });
 
   it('removes the archived copy when the file is deleted', async () => {
     const file = await uploadFile('temporary.json');
-    const { storedPath } = fileService.resolveUploadPath(project.id, file.id);
+    const { storedPath } = resolveUploadPath(project.id, file.id);
 
     await expect(fs.access(storedPath)).resolves.toBeUndefined();
 

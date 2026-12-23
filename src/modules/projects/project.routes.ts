@@ -8,6 +8,7 @@ import requireAdmin from '../../middleware/requireAdmin';
 import * as namespaceService from '../namespaces/namespace.service';
 import * as projectService from './project.service';
 import * as fileService from '../files/file.service';
+import { assertJsonObject } from '../files/file.content';
 import * as schemas from './project.schemas';
 import * as fileSchemas from '../files/file.schemas';
 
@@ -130,7 +131,7 @@ router.post(
       namespace: req.namespace,
       actor: req.account,
       // uploadTranslationFile has already refused a request without a file.
-      content: fileService.assertJsonObject((req.file as Express.Multer.File).buffer),
+      content: assertJsonObject((req.file as Express.Multer.File).buffer),
       filename: (req.file as Express.Multer.File).safeName,
       sourceLang: req.body.source_lang,
       targetLangs: req.body.target_langs,

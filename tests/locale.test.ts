@@ -6,7 +6,7 @@ import {
   createProject,
   waitForFile,
 } from './helpers/testApp';
-import { assertLangCode, LANG_CODE_PATTERN } from '../src/modules/files/file.service';
+import { assertLangCode, LANG_CODE_PATTERN } from '../src/modules/files/file.content';
 import type { Express } from 'express';
 import type { ApiJson } from './helpers/testApp';
 
