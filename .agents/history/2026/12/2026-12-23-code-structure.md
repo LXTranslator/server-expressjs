@@ -67,3 +67,8 @@ overwritten.
 
 `tests/translationPersistence.test.ts` is new. Its four behaviour tests also pass on the old
 code; the statement count does not, at 5,010.
+
+### Task 4, refactor/mfa-challenge
+
+The login challenge moved from `mfa.service.ts` to `mfaChallenge.service.ts`, unedited.
+`auth.service.ts` and the start up purge in `src/index.ts` call it there.
