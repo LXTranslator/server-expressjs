@@ -1,6 +1,8 @@
 ---
-name: bopla
+name: Broken Object Property Level Authorization
 description: Prevent mass assignment and excessive data exposure in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Broken Object Property Level Authorization
@@ -14,7 +16,7 @@ and returning a property the caller should not be able to read.
    with 422 rather than being silently ignored. This is what stops a
    registration payload from carrying `type: "ORG"` or a membership payload from
    carrying an unexpected privilege field.
-2. **Validation replaces the payload.** `src/middleware/validate.js` assigns the
+2. **Validation replaces the payload.** `src/middleware/validate.ts` assigns the
    parsed result over `req.body`, so a handler sees only declared fields even if
    the schema were loosened later.
 3. **Never spread a request body into a model.** Build the update object field

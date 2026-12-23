@@ -1,6 +1,8 @@
 ---
-name: ssrf
+name: Server Side Request Forgery
 description: Restrict outbound requests to a fixed provider registry in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Server Side Request Forgery
@@ -14,18 +16,18 @@ egress it performs, and it is the whole attack surface for this class.
 not read from a request, and not read from the environment.
 
 ```js
-// src/infrastructure/ai/providers/openai.js
+// src/infrastructure/ai/providers/openai.ts
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 
-// src/infrastructure/ai/providers/anthropic.js
+// src/infrastructure/ai/providers/anthropic.ts
 const ENDPOINT = 'https://api.anthropic.com/v1/messages';
 
-// src/infrastructure/ai/providers/openrouter.js
+// src/infrastructure/ai/providers/openrouter.ts
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 ```
 
 A project stores a provider **name**, which is resolved through a fixed registry
-in `src/infrastructure/ai/providers/index.js`. A tampered database row can
+in `src/infrastructure/ai/providers/index.ts`. A tampered database row can
 select a different adapter but cannot introduce a new destination.
 
 OpenRouter is a broker, so the vendor actually answering the call varies with
@@ -54,7 +56,7 @@ is what would turn the allowlist back into a path a caller controls.
 - Hard code its endpoint as a constant.
 - Register it in the registry object.
 - Confirm it appears in `GET /providers` and that `translateWithKeyFallback`
-  rejects any name outside the registry, as `tests/security.test.js` asserts.
+  rejects any name outside the registry, as `tests/security.test.ts` asserts.
 
 ## Deployment
 

@@ -1,6 +1,8 @@
 ---
-name: cryptographic-failures
+name: Cryptographic Failures
 description: Correct use of encryption and hashing for stored credentials, passwords and change tracking fingerprints.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Cryptographic Failures
@@ -9,10 +11,10 @@ description: Correct use of encryption and hashing for stored credentials, passw
 
 | Data | Mechanism | Location |
 |---|---|---|
-| Account passwords | bcrypt, cost 12 in production | `src/modules/auth/auth.service.js` |
-| Provider API keys | AES 256 GCM, key derived with scrypt | `src/infrastructure/crypto/secretBox.js` |
-| Action tokens at rest | SHA-256 digest of the token | `src/modules/auth/token.service.js` |
-| Source change tracking | SHA-256 truncated to a UUID shape | `src/core/textHash.js` |
+| Account passwords | bcrypt, cost 12 in production | `src/modules/auth/auth.service.ts` |
+| Provider API keys | AES 256 GCM, key derived with scrypt | `src/infrastructure/crypto/secretBox.ts` |
+| Action tokens at rest | SHA-256 digest of the token | `src/modules/auth/token.service.ts` |
+| Source change tracking | SHA-256 truncated to a UUID shape | `src/core/textHash.ts` |
 
 ## Rules
 

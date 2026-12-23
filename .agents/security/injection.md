@@ -1,6 +1,8 @@
 ---
-name: injection
+name: Injection Prevention
 description: Prevent SQL, command and prototype pollution injection in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Injection Prevention
@@ -29,7 +31,7 @@ string, and validate every argument against an allowlist first.
 Uploaded JSON is attacker controlled and is walked key by key, which makes
 prototype pollution a live risk rather than a theoretical one.
 
-1. `src/core/jsonTree.js` rejects the key segments `__proto__`, `constructor`
+1. `src/core/jsonTree.ts` rejects the key segments `__proto__`, `constructor`
    and `prototype` on both flatten and expand.
 2. `expandTranslationTree` builds its intermediate objects with
    `Object.create(null)`, so a write cannot reach `Object.prototype` even if a
@@ -39,7 +41,7 @@ prototype pollution a live risk rather than a theoretical one.
 
 ## Header injection
 
-`src/infrastructure/email/mailer.js` rejects carriage returns and newlines in
+`src/infrastructure/email/mailer.ts` rejects carriage returns and newlines in
 recipient addresses and subject lines, because either would let an attacker
 append arbitrary SMTP headers.
 

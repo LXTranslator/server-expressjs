@@ -1,6 +1,8 @@
 ---
-name: secure-file-upload
+name: Secure File Upload
 description: Layered validation of uploaded translation files in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Secure File Upload
@@ -41,5 +43,5 @@ Cheapest check first, so a hostile upload is rejected as early as possible.
   Extension and media type alone are never sufficient.
 - Never reorder the layers so that content parsing happens before the size
   limit.
-- Add a rejection test for every new rule; `tests/security.test.js` has the
+- Add a rejection test for every new rule; `tests/security.test.ts` has the
   existing set.

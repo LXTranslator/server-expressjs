@@ -1,6 +1,8 @@
 ---
-name: security-misconfiguration
+name: Security Misconfiguration
 description: Hardened defaults and deployment configuration rules for the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Security Misconfiguration

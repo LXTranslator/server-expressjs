@@ -1,6 +1,8 @@
 ---
-name: supply-chain
+name: Software Supply Chain
 description: Dependency selection, pinning and auditing rules for the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Software Supply Chain
@@ -60,7 +62,7 @@ have caught up.
 
 ## Written here rather than installed
 
-`src/core/zip.js` builds the archive download. It is roughly two hundred lines
+`src/core/zip.ts` builds the archive download. It is roughly two hundred lines
 against a dependency that would pull a tree of its own, and the hard part,
 DEFLATE, already ships in Node's `zlib`. The archive this application produces
 is the simple case of the format: a few small text entries, written in one pass,
@@ -68,7 +70,7 @@ held in memory.
 
 It refuses rather than guesses on everything it does not implement, including
 ZIP64 sizes, entry counts above 65535, duplicate names and any entry name that
-is absolute, traverses upward or carries a null byte. `tests/archive.test.js`
+is absolute, traverses upward or carries a null byte. `tests/archive.test.ts`
 reads the bytes back the way an extractor does and recomputes every checksum,
 so a format defect fails the suite rather than somebody's download.
 

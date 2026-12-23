@@ -1,6 +1,8 @@
 ---
-name: path-traversal
+name: Path Traversal Prevention
 description: Keep every filesystem operation inside the storage root in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Path Traversal Prevention
@@ -11,7 +13,7 @@ Both are applied. Either alone would be a single point of failure.
 
 ### 1. The client filename never becomes a path
 
-`sanitizeFilename` in `src/core/filename.js`:
+`sanitizeFilename` in `src/core/filename.ts`:
 
 - Rejects a null byte outright, because it can truncate a name inside a C level
   filesystem call.

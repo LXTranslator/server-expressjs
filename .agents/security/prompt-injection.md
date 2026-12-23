@@ -1,6 +1,8 @@
 ---
-name: prompt-injection
+name: Prompt Injection
 description: Treat every translatable string as untrusted data rather than instruction in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Prompt Injection
@@ -19,7 +21,7 @@ not hypothetical for this application; it is the normal input shape.
 
 ## The defences
 
-Implemented in `src/infrastructure/ai/prompt.js`.
+Implemented in `src/infrastructure/ai/prompt.ts`.
 
 1. **Instructions live in the system role.** User content is never concatenated
    into the same message as the instructions.
@@ -52,7 +54,7 @@ path, can act on what it concludes. Project names, file names, locale strings
 and past conversations all reach it through tool results, and any of them may
 have been written to talk it into calling a tool.
 
-The prompt in `src/infrastructure/ai/chatPrompt.js` applies the same structural
+The prompt in `src/infrastructure/ai/chatPrompt.ts` applies the same structural
 defences: instructions in the system role, tool results delivered as JSON in a
 tool role, and a statement that everything a tool returns is data.
 
