@@ -7,27 +7,20 @@ updated: 2026-12-23
 
 # Server Side Request Forgery
 
-This server makes outbound HTTP requests to AI providers. That is the only
-egress it performs, and it is the whole attack surface for this class.
+This server makes outbound HTTP requests to AI providers, and to github.com and gitlab.com for
+provider sign in. That is the whole attack surface for this class. Its only other egress is the
+database and the mail server, which the environment names.
 
 ## The defence
 
 **Endpoints are compile time constants.** They are not read from the database,
 not read from a request, and not read from the environment.
 
-```js
-// src/infrastructure/ai/providers/openai.ts
-const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+They are in `src/infrastructure/ai/anthropic.rs`, `src/infrastructure/ai/mod.rs` for the vendors
+that speak OpenAI's format, and `src/infrastructure/oauth.rs`.
 
-// src/infrastructure/ai/providers/anthropic.ts
-const ENDPOINT = 'https://api.anthropic.com/v1/messages';
-
-// src/infrastructure/ai/providers/openrouter.ts
-const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
-```
-
-A project stores a provider **name**, which is resolved through a fixed registry
-in `src/infrastructure/ai/providers/index.ts`. A tampered database row can
+A project stores a provider **name**, which is resolved through `Provider::find`, a
+fixed list in `src/infrastructure/ai/mod.rs`. A tampered database row can
 select a different adapter but cannot introduce a new destination.
 
 OpenRouter is a broker, so the vendor actually answering the call varies with
@@ -41,24 +34,21 @@ is what would turn the allowlist back into a path a caller controls.
 1. **Never add a configurable base URL.** Not through an environment variable
    and certainly not through the API. A settable base URL turns this server into
    a proxy for the internal network.
-2. **The registry lookup uses `hasOwnProperty`.** A prototype key such as
-   `constructor` cannot resolve to a function.
-3. **Unknown provider names are rejected**, not defaulted, so a typo or a
+2. **Unknown provider names are rejected**, not defaulted, so a typo or a
    tampered row fails loudly.
-4. **Every outbound request has a timeout.** An abort signal fires after
-   `AI_REQUEST_TIMEOUT_MS`.
-5. **No user supplied URL is ever fetched.** The application has no feature that
+3. **Every outbound request has a timeout**, `AI_REQUEST_TIMEOUT_MS`.
+4. **No user supplied URL is ever fetched.** The application has no feature that
    accepts a URL and retrieves it. Do not add one without an allowlist and
    explicit blocking of loopback, link local and private ranges.
 
 ## If a new provider is added
 
 - Hard code its endpoint as a constant.
-- Register it in the registry object.
-- Confirm it appears in `GET /providers` and that `translateWithKeyFallback`
-  rejects any name outside the registry, as `tests/security.test.ts` asserts.
+- Add it to `Provider`, whose `match` arms the compiler then asks for.
+- Confirm it appears in `GET /providers`.
 
 ## Deployment
 
 Restrict egress at the network layer as well. The server needs outbound HTTPS to
-the configured provider hosts and to SMTP; nothing else.
+the configured provider hosts, to github.com and gitlab.com when provider sign in is on, to
+PostgreSQL and to SMTP; nothing else.

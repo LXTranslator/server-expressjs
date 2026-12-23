@@ -1,23 +1,23 @@
 ---
 name: Agent Entry File
-description: Entry point for AI agents working in server-expressjs, with links to its rules, state, history and skills.
+description: Entry point for AI agents working in server-axum, with links to its rules, state, history and skills.
 tags: [agents/entry]
 updated: 2026-12-23
 ---
 
 # Agent Entry File
 
-Written for AI agents. Express backend for LXTranslator, a translation management application. It turns JSON
-locale files into an English master, translates them through a configurable AI provider on
-worker threads, and serves the results with change tracking. The web interface is a
+Written for AI agents. Axum backend for LXTranslator, a translation management application. It turns JSON
+locale files into an English master, translates them through a configurable AI provider in
+background tasks, and serves the results with change tracking. The web interface is a
 separate repository, `LXTranslator/client-reactjs`, which calls this API over HTTP.
 
-Node.js 20 or newer, strict TypeScript compiled to CommonJS, Express 5, Sequelize 6
-(PostgreSQL when `PROD=true`, SQLite otherwise), Jest with Supertest.
+Rust 1.95 or newer, edition 2024, Axum, Tokio and SQLx (PostgreSQL when `PROD=true`, SQLite
+otherwise).
 
 ## Before Any Change
 
-1. Read [Repository Rules — server-expressjs](.agents/rules/repository.md) and [Project Status](.agents/state/project-status.md).
+1. Read [Repository Rules — server-axum](.agents/rules/repository.md) and [Project Status](.agents/state/project-status.md).
 2. Read [Open Work](.agents/state/open-work.md) and [Known Issues](.agents/state/known-issues.md).
 3. Read the rows below that match the task.
 
@@ -26,19 +26,19 @@ installed LXAgents plugins and are not stored here.
 
 ## Boundaries
 
-- A layer calls only the one below it: `src/routes/`, `src/modules/`, `src/infrastructure/`, `src/core/`. The last two stay free of Express.
-- The server and `npm test` run with no configuration on a clean clone.
-- Pipeline work runs on worker threads, which never open a database connection.
+- A layer calls only the one below it: `src/app.rs`, `src/modules/`, `src/infrastructure/`, `src/core/`. The last two never read a request.
+- The server and `cargo test` run with no configuration on a clean clone.
+- Translations run through `Jobs`, which limits how many run at a time.
 - Records are reached through namespace resolution, never by a bare request identifier.
 
 ## Architecture and Domain
 
 | Read | When |
 |---|---|
-| [Repository Map — server-expressjs](.agents/architecture/repository-map.md) | Where things live, commands, entry points and gotchas |
+| [Repository Map — server-axum](.agents/architecture/repository-map.md) | Where things live, commands, entry points and gotchas |
 | [Sign In](.agents/architecture/sign-in.md) | Before changing login, the second factor or provider sign in |
 | [Shared Modules](.agents/architecture/shared-modules.md) | Before writing a helper |
-| [Schema Changes](.agents/architecture/schema-changes.md) | Before changing any model |
+| [Schema Changes](.agents/architecture/schema-changes.md) | Before changing a table or a model |
 | [Translation Domain](.agents/knowledge/domain.md) | Translation vocabulary and pipeline invariants |
 
 ## Security

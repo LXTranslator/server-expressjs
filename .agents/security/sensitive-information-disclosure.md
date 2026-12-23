@@ -42,11 +42,10 @@ this structural rather than a matter of discipline.
 - Serialisation is an allowlist per model, so a new column cannot leak by
   existing.
 - `password_hash` appears in no serializer.
-- `api_key` is excluded from every default query; responses carry only a mask.
+- `api_key` appears in no serializer; responses carry only a mask.
 - Errors return generic text unless the application raised them deliberately.
-- The stack trace appears in a response only outside production.
 
 ## Verification
 
-`tests/security.test.ts` asserts that a stored credential never appears in any
+`tests/translation.rs` asserts that a stored credential never appears in a
 response body and that the stored column is ciphertext.

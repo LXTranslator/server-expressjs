@@ -1,6 +1,7 @@
 # Environment
 
-Every setting is read through `src/config/`. There is deliberately no
+Every setting is read in `src/config.rs`, from the environment or from a `.env` file in the
+working directory. There is deliberately no
 `.env.example` file in this repository; this document is the single source of
 truth for configuration.
 
@@ -25,9 +26,8 @@ No variables are required for development or for the test suite. The server
 boots on SQLite with built in development secrets and an offline AI provider:
 
 ```bash
-npm install
-npm start
-npm test
+cargo run
+cargo test
 ```
 
 ## Development
@@ -36,7 +36,6 @@ npm test
 # Nothing here is required; each line shows the default that applies when unset.
 
 PROD=false
-NODE_ENV=development
 
 # Network
 PORT=4000
@@ -70,7 +69,6 @@ RATE_LIMIT_CHAT_MAX=30
 
 # API usage record
 API_USAGE_LOG=true
-API_USAGE_RETENTION_DAYS=90
 
 # Uploads
 UPLOAD_STORAGE_DIR=./storage/uploads
@@ -94,7 +92,7 @@ AGENTS_CHAT_LOG_BUFFER=500
 AGENTS_CHAT_LOG_RETRY_MS=5000
 AGENTS_CHAT_EMBED_BATCH=50
 
-# Workers
+# Translations
 WORKER_POOL_SIZE=2
 WORKER_TASK_TIMEOUT_MS=300000
 
@@ -122,7 +120,6 @@ any is missing.
 
 ```bash
 PROD=true
-NODE_ENV=production
 
 # Required. No defaults exist for any of these.
 JWT_SECRET=your_jwt_secret
@@ -160,7 +157,7 @@ AI_DEFAULT_MODEL=gpt-4o-mini
 Generate the two secrets with a cryptographic source, never by hand:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+openssl rand -base64 48
 ```
 
 Provider sign in needs no endpoint configuration: github.com and gitlab.com are
@@ -203,7 +200,7 @@ required for a development or test run.
 | `PG_DATABASE` | yes when `PROD=true` | none | PostgreSQL database name. |
 | `PG_USER` | yes when `PROD=true` | none | PostgreSQL user. |
 | `PG_PASSWORD` | yes when `PROD=true` | none | PostgreSQL password. |
-| `PG_SSL` | no | `true` | Require TLS to PostgreSQL. |
+| `PG_SSL` | no | `true` | Require TLS to PostgreSQL, with a certificate the operating system trusts. |
 | `PG_POOL_MAX` | no | `10` | Maximum pooled connections. |
 | `PG_POOL_MIN` | no | `0` | Minimum pooled connections. |
 | `PG_POOL_IDLE` | no | `10000` | Idle connection timeout in milliseconds. |
@@ -223,7 +220,6 @@ required for a development or test run.
 | `RATE_LIMIT_UPLOAD_MAX` | no | `20` | Uploads per window. |
 | `RATE_LIMIT_CHAT_MAX` | no | `30` | Assistant turns per window. One turn may be several provider calls. |
 | `API_USAGE_LOG` | no | `true` | Record every authenticated request. Turning it off answers nothing about the past. |
-| `API_USAGE_RETENTION_DAYS` | no | `90` | How long usage entries are kept. |
 | `UPLOAD_STORAGE_DIR` | no | `./storage/uploads` | Root for archived uploads. |
 | `UPLOAD_MAX_BYTES` | no | `2097152` | Maximum upload size in bytes. |
 | `UPLOAD_MAX_JSON_DEPTH` | no | `20` | Maximum nesting depth accepted. |
@@ -245,15 +241,28 @@ required for a development or test run.
 | `GITLAB_OAUTH_CLIENT_ID` | no | unset | GitLab OAuth application identifier, for gitlab.com. |
 | `GITLAB_OAUTH_CLIENT_SECRET` | no | unset | GitLab OAuth application secret. |
 | `AUTHENTICATION_NAME` | no | `LXTranslator` | Issuer label an authenticator app shows above the code, so somebody with several accounts in the app can tell which one this is. Refused at boot if it contains a colon, which separates the two halves of the `otpauth://` label, or a control character, or runs past 40 characters. |
-| `WORKER_POOL_SIZE` | no | `2` | Translation worker threads. |
-| `WORKER_TASK_TIMEOUT_MS` | no | `300000` | Maximum duration of one job. |
+| `WORKER_POOL_SIZE` | no | `2` | Files translated at the same time, 1 to 16. |
+| `WORKER_TASK_TIMEOUT_MS` | no | `300000` | Maximum duration of one translation, the wait for its turn included. |
 | `MAIL_TRANSPORT` | no | `console` outside production | `console` or `smtp`. |
 | `MAIL_FROM` | no | local address | Sender address. |
 | `SMTP_HOST` | yes when `MAIL_TRANSPORT=smtp` | unset | SMTP host. |
 | `SMTP_PORT` | no | `587` | SMTP port. |
-| `SMTP_SECURE` | no | `false` | Use implicit TLS. |
+| `SMTP_SECURE` | no | `false` | Use implicit TLS, usually on port 465. When `false`, mail is encrypted only if the mail server offers it. |
 | `SMTP_USER` | no | unset | SMTP username. |
 | `SMTP_PASSWORD` | no | unset | SMTP password. |
+
+## Encryption in transit
+
+Outgoing HTTPS, PostgreSQL and mail connections offer a post-quantum key exchange,
+X25519MLKEM768, first. It is used when the other side supports it.
+
+The server itself speaks plain HTTP, so put a proxy in front of it that terminates TLS. nginx
+built with OpenSSL 3.5 or newer offers X25519MLKEM768 by default, unless `ssl_ecdh_curve`
+leaves it out. Set `TRUST_PROXY=true` behind that proxy.
+
+Certificates are checked against the store of the operating system. To trust a private
+authority as well, add it to that store, or set `SSL_CERT_FILE` to a bundle that holds every
+authority you need.
 
 ## Docker
 

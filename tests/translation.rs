@@ -5,6 +5,8 @@ mod common;
 use std::time::Duration;
 
 use common::{Reply, Server, start, start_with, text};
+use lxtranslator_server::infrastructure::db::Model;
+use lxtranslator_server::infrastructure::models::ApiKey;
 use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
@@ -146,6 +148,8 @@ async fn a_failing_key_is_noted_and_the_next_one_is_used() {
         let key = server.call("POST", keys, &token, json!({ "provider": "mock", "api_key": secret })).await;
         assert!(!key.expect(201).to_string().contains(secret));
     }
+    let stored = ApiKey::find(&server.app.db, "", vec![]).await.unwrap();
+    assert!(stored.len() == 2 && stored.iter().all(|key| key.api_key.starts_with("v1:")));
     let path = format!("/projects/{}/files", project(&server, &token, "alice").await);
     let reply = send(&server, &path, &token, "app.json", r#"{"a":"b"}"#, "th_th").await.expect(202);
     assert_eq!(finished(&server, &token, &text(&reply["file"]["id"])).await["status"], "READY");

@@ -9,39 +9,31 @@ updated: 2026-12-23
 
 ## SQL
 
-1. **All database access goes through Sequelize.** Values are bound as
+1. **All database access goes through `src/infrastructure/db.rs`.** Values are bound as
    parameters, never interpolated into SQL text.
-2. **Never build a query with string concatenation or a template literal.** If a
-   raw query is genuinely unavoidable, use `sequelize.query` with `replacements`
-   or `bind`, never an interpolated string.
-3. **Never place user input into `order` or `attributes`.** Those are rendered
-   as identifiers, not bound values. Map a user supplied sort key through an
+2. **Never put a value into a query with `format!`.** Write `?` and pass it in `vals!`.
+   `format!` may join only constants from the code, such as a column list or `marks(count)`.
+3. **Never place user input where a column, a table or a sort order goes.** Those are
+   identifiers, not bound values. Map a user supplied sort key through an
    allowlist first.
-4. **Operators come from the `Op` symbols.** Do not accept an operator name from
-   a request payload.
+4. **A `%` or `_` in searched text is a wildcard.** That is harmless in the conversation search,
+   which filters by owner first. Escape them anywhere a wildcard would widen access.
 
 ## Operating system commands
 
 The server executes no shell commands. If one ever becomes necessary, use
-`child_process.execFile` with an argument array, never `exec` with a composed
+`std::process::Command` with separate arguments, never a shell with a composed
 string, and validate every argument against an allowlist first.
 
 ## Prototype pollution
 
-Uploaded JSON is attacker controlled and is walked key by key, which makes
-prototype pollution a live risk rather than a theoretical one.
-
-1. `src/core/jsonTree.ts` rejects the key segments `__proto__`, `constructor`
-   and `prototype` on both flatten and expand.
-2. `expandTranslationTree` builds its intermediate objects with
-   `Object.create(null)`, so a write cannot reach `Object.prototype` even if a
-   guard were bypassed.
-3. Never write to an object using a key taken straight from user input without
-   passing it through `assertSafeSegment`.
+Rust has no prototypes, but the JavaScript that reads an exported file does. So
+`src/core/json_tree.rs` refuses the key segments `__proto__`, `constructor` and `prototype`
+on both `flatten` and `expand`, and an export format refuses them as field names.
 
 ## Header injection
 
-`src/infrastructure/email/mailer.ts` rejects carriage returns and newlines in
+`src/infrastructure/mailer.rs` rejects carriage returns and newlines in
 recipient addresses and subject lines, because either would let an attacker
 append arbitrary SMTP headers.
 
@@ -51,6 +43,6 @@ pattern, so a response header cannot be split.
 ## Verification
 
 ```bash
-npm test                                    # includes prototype pollution tests
-git grep -nE "sequelize\.query\(\`|\\\$\{.*\}.*FROM"   # must return nothing
+cargo test                             # includes the refused key segments
+git grep -nE "format!\(.*WHERE" src    # read each match: constants only
 ```

@@ -68,7 +68,7 @@ consumer.
 | FR-27 | `en_us.json` is always the master file. | Done |
 | FR-28 | A non English upload is translated into `en_us` first. | Done |
 | FR-29 | Target languages are chosen per upload. | Done |
-| FR-30 | Parsing, hashing and provider calls run on worker threads. | Done |
+| FR-30 | Translations run in the background, with a limit on how many run at once. | Done |
 | FR-31 | Every master string carries a 36 character fingerprint. | Done |
 | FR-32 | Exported files carry `value` and `hash` per key. | Done |
 | FR-33 | Nested keys are preserved through the round trip. | Done |
@@ -106,6 +106,7 @@ consumer.
 | NFR-11 | Errors return generic messages; detail is logged server side only. | Done |
 | NFR-12 | Credentials and tokens redacted from logs. | Done |
 | NFR-13 | Outbound AI requests limited to a fixed provider registry. | Done |
+| NFR-13a | Outgoing encrypted connections offer a post-quantum key exchange first. | Done |
 | NFR-14 | Untrusted content kept separate from system instructions in prompts. | Done |
 | NFR-15 | Dependencies audit clean at high severity. | Done |
 
@@ -116,8 +117,8 @@ consumer.
 | NFR-16 | The server runs with no configuration for development and testing. | Done |
 | NFR-17 | `PROD=true` selects PostgreSQL and refuses built in secrets. | Done |
 | NFR-18 | Uploads respond immediately; progress is polled. | Done |
-| NFR-19 | A crashed worker is replaced and its task failed cleanly. | Done |
-| NFR-20 | Worker jobs and provider requests both have timeouts. | Done |
+| NFR-19 | A failed or interrupted translation marks its file as failed. | Done |
+| NFR-20 | Translations and provider requests both have timeouts. | Done |
 | NFR-21 | Shutdown drains in flight work. | Done |
 | NFR-22 | A health endpoint is available for probes. | Done |
 | NFR-23 | Logs are structured JSON with a request correlation id. | Done |
@@ -127,10 +128,10 @@ consumer.
 
 | Id | Requirement | Status |
 |---|---|---|
-| NFR-25 | Automated tests cover auth, pipeline, access control and security primitives. | Done, 82 tests |
+| NFR-25 | Automated tests cover auth, pipeline, access control and security primitives. | Done |
 | NFR-26 | The suite runs with no configuration. | Done |
 | NFR-27 | Code is separated into focused modules with a single responsibility each. | Done |
-| NFR-28 | Node.js 20 or newer. | Done |
+| NFR-28 | Rust 1.95 or newer. | Done |
 
 ## Out of scope
 

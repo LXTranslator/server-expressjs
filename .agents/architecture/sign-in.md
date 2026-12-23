@@ -18,9 +18,9 @@ Three ways to prove an identity, and one gate they all pass through.
 * **github.com and gitlab.com**, link only. An identity nobody has linked is refused; no
   account is created and none is matched by email.
 
-`completeSignIn` in `src/modules/auth/auth.service.ts` is the single gate. Both the
+`complete` in `src/modules/auth/service.rs` is the single gate. Both the
 password path and the provider callback go through it, which is what makes the second
-factor apply to a provider sign in. A new sign in path that calls `issueAccessToken`
+factor apply to a provider sign in. A new sign in path that calls `sessions::start`
 directly would bypass the factor silently — that is the mistake to watch for.
 
 Five tables carry it: `account_mfa`, `account_recovery_codes`, `mfa_challenges`,

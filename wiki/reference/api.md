@@ -663,7 +663,7 @@ of failures, is visible here and invisible in the list.
 
 #### Retention
 
-Entries are kept for `API_USAGE_RETENTION_DAYS`, ninety by default, and the
+Entries are kept until the account is deleted, and the
 record outlives the credential that made it. An audit trail that disappeared
 when somebody deleted the token would be exactly the wrong way round.
 
@@ -1201,7 +1201,7 @@ they belong to. A named list may span namespaces, so three projects in three
 different organizations are one call.
 
 Neither form is a permission. Each project is resolved through
-`resolveProjectAccess` against the signed in account, so a project in an
+`ProjectAccess` against the signed in account, so a project in an
 organization the caller does not belong to cannot be reached however it is
 named, and one they belong to without `ADMIN` is reported in `skipped` rather
 than changed. A batch reports `applied` and `skipped` instead of failing whole

@@ -9,16 +9,13 @@ updated: 2026-12-23
 
 ## Security
 
-- `npm audit` reports 13 advisories, 1 critical and 1 high, among them `tar`. `npm run audit:security` fails. Checked on 2026-12-23; [[supply-chain]] still describes the last clean audit.
-- [[ssrf]] calls the AI providers the only egress. Provider sign in also calls github.com and gitlab.com.
+- `cargo audit` reports no vulnerability and one warning: `chrono` is unmaintained (RUSTSEC-2026-0543). SQLx uses it too, so replacing it here alone gains nothing. Checked on 2026-12-23.
 
 ## Limits
 
 - No migration system. See [[schema-changes]].
 - No CI workflow.
+- The tests run on SQLite only. See [[schema-changes]].
 - Self hosted GitLab and GitHub Enterprise Server cannot be sign in providers, because [[ssrf]] refuses a configurable base URL.
-- `provider` on a `ProviderError` is the adapter name on a translation call and the display label on a chat or embedding call.
-
-## Tests
-
-- `tests/security.test.ts` "stores the key encrypted rather than in the clear" failed once in nine full runs on 2026-12-23. Its message was not captured, and the cause is not known.
+- Usage records are never deleted while their account exists, so `api_usage_logs` only grows.
+- A file that was being translated when the process was killed, rather than stopped, stays `PROCESSING` until somebody runs it again.
