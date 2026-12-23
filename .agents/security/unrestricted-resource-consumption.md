@@ -1,6 +1,8 @@
 ---
-name: unrestricted-resource-consumption
+name: Unrestricted Resource Consumption
 description: Bound every expensive operation in the LXTranslator server so one caller cannot exhaust it.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Unrestricted Resource Consumption

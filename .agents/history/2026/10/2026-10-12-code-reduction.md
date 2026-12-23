@@ -1,6 +1,8 @@
 ---
-name: memory-task-code-reduction
+name: Task Record — code-reduction
 description: Task record for reducing duplicated code in the server without changing behaviour — the admin guard, the vendor request helper, the chat tools, model columns and the sign in response.
+tags: [agents/history]
+date: 2026-10-12
 ---
 
 # Task Record — code-reduction

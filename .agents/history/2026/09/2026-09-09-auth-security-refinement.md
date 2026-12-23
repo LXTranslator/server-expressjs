@@ -1,6 +1,8 @@
 ---
-name: memory-task-auth-security-refinement
+name: Task Record — auth-security-refinement
 description: Task record for adding alternative sign in, a second factor, account linking, policy pages and upload hardening across both LXTranslator repositories.
+tags: [agents/history]
+date: 2026-09-09
 ---
 
 # Task Record — auth-security-refinement

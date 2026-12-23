@@ -1,6 +1,8 @@
 ---
-name: translation-domain
+name: Translation Domain
 description: Concepts and invariants an agent must understand before changing the LXTranslator server.
+tags: [agents/domain, area/product]
+updated: 2026-12-23
 ---
 
 # Translation Domain

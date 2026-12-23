@@ -1,6 +1,8 @@
 ---
-name: exceptional-conditions
+name: Mishandling of Exceptional Conditions
 description: Handle every error without leaking internal detail to clients in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Mishandling of Exceptional Conditions
@@ -24,7 +26,7 @@ if (error instanceof AppError) {
 
 ## Rules
 
-1. **Raise a typed error from `src/core/errors.js`.** Never throw a bare
+1. **Raise a typed error from `src/core/errors.ts`.** Never throw a bare
    `Error` from a service and expect a useful status code.
 2. **Never put an internal message in an `AppError`.** Its text goes straight to
    the client. Database messages, stack traces and vendor response bodies do not
@@ -36,7 +38,7 @@ if (error instanceof AppError) {
    Express error pipeline instead of leaving it as an unhandled rejection.
 5. **Worker threads post structured errors, not error objects.** A stack trace
    crossing the thread boundary can carry file paths, so
-   `translation.worker.js` posts a plain description.
+   `translation.worker.ts` posts a plain description.
 6. **File processing never rejects.** It records `FAILED` and a client safe
    message on the file, because the HTTP response has usually already been sent.
 7. **Unhandled rejections and uncaught exceptions are fatal.** They are logged

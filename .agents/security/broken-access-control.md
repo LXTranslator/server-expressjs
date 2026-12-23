@@ -1,6 +1,8 @@
 ---
-name: broken-access-control
+name: Broken Access Control
 description: Deny by default authorization enforced through namespace resolution in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Broken Access Control
@@ -17,7 +19,7 @@ resolveProjectAccess(account, projectId)     ->  resolves upward to the above
 resolveFileAccess(account, fileId)           ->  resolves upward to the above
 ```
 
-All three live in `src/modules/namespaces/namespace.service.js`.
+All three live in `src/modules/namespaces/namespace.service.ts`.
 
 ## Rules
 
@@ -47,4 +49,4 @@ All three live in `src/modules/namespaces/namespace.service.js`.
 - Mount it under a router that already resolves access, or resolve explicitly.
 - Decide the minimum role and call `assertRole`.
 - Add a test that a non member receives 404 and that a plain member cannot
-  perform a privileged action. `tests/access.test.js` is the pattern.
+  perform a privileged action. `tests/access.test.ts` is the pattern.

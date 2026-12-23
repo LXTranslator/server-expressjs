@@ -1,13 +1,15 @@
 ---
-name: agent-wiki-context-repository-map
+name: Repository Map — server-expressjs
 description: Orientation for an agent working in server-expressjs — what lives where, the commands, entry points, generated paths and known gotchas.
+tags: [agents/domain, area/architecture]
+updated: 2026-12-23
 ---
 
 # Repository Map — server-expressjs
 
 Read this before touching anything. It says where things are and how to run them. The
 underlying facts about the system live in `wiki/` and are linked rather than repeated;
-the rules live in [`../../rules/repository.md`](../../rules/repository.md).
+the rules live in [[repository]].
 
 ## What this repository is
 
@@ -17,10 +19,6 @@ provider, and serves the results back with change tracking. Node.js 20 or newer,
 strict TypeScript compiled to CommonJS, Sequelize over PostgreSQL in production and
 SQLite otherwise, Jest and
 Supertest for tests.
-
-The shared instruction set is **not** in this repository. It resolves through the
-`lxagents-agents-base` MCP connector — see the bootstrap block in
-[`../../../AGENTS.md`](../../../AGENTS.md).
 
 ## Commands
 
@@ -72,11 +70,11 @@ root so the two do not collide.
 ## Entry points for a change
 
 * **A new feature** — a module under `src/modules/<feature>/` with `routes`, `service`,
-  strict `schemas` and an optional `controller`, mounted in `src/routes/index.ts`. The
-  layout is in [`../../rules/repository.md`](../../rules/repository.md).
+  strict `schemas` and an optional `controller`, mounted in `src/routes/index.ts`. Follow
+  [Add a Feature Module](../skills/add-feature-module/SKILL.md).
 * **A new setting** — `src/config/`, and only if it is optional in development.
 * **Anything touching the pipeline** — read
-  [`../../knowledge/domain.md`](../../knowledge/domain.md) first. Several invariants are
+  [[domain]] first. Several invariants are
   subtle and easy to break.
 
 ## Gotchas
@@ -97,4 +95,4 @@ root so the two do not collide.
 * **Only the AI provider is substituted in tests**, by the offline mock. Everything else
   runs the production code path, so a test that passes against a stubbed service is not
   testing what ships.
-* **The API speaks snake_case**; JavaScript here is camelCase.
+* **The API speaks snake_case**; TypeScript here is camelCase.

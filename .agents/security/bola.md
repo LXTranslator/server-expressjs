@@ -1,6 +1,8 @@
 ---
-name: bola
+name: Broken Object Level Authorization
 description: Verify ownership of every referenced record on every API call in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Broken Object Level Authorization
@@ -60,6 +62,6 @@ case rather than the dangerous one.
 
 ## Verification
 
-`tests/access.test.js` asserts that an unrelated account receives 404 for
+`tests/access.test.ts` asserts that an unrelated account receives 404 for
 another namespace's projects, credentials, files and uploads. Add a case there
 for every new identifier bearing route.

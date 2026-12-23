@@ -1,6 +1,8 @@
 ---
-name: memory-tasks-agents-setup
+name: Task — Adopt the shared agent instruction set
 description: Record of the server-expressjs adoption of the shared instruction set — what was found, what was built, and what was proposed.
+tags: [agents/history]
+date: 2026-08-13
 ---
 
 # Task — Adopt the shared agent instruction set

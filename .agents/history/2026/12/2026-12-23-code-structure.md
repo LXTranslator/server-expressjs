@@ -1,0 +1,38 @@
+---
+name: Code Structure
+description: Task record for splitting the largest modules by responsibility and moving the agent docs to their current layout.
+tags: [agents/history]
+date: 2026-12-23
+---
+
+# Code Structure
+
+## Goal
+
+Give each large service one responsibility and stop the pipeline from sending two
+statements per key and language when it saves a file. No API, table or dependency changes.
+
+## Tasks
+
+| # | Title | Branch | PR |
+|---|---|---|---|
+| 1 | Agent docs layout and repository skills | `docs/agent-memory` | |
+| 2 | Split `file.service.ts` by responsibility | `refactor/file-service` | |
+| 3 | Save translations in batches | `perf/translation-persistence` | |
+| 4 | Move the login challenge out of `mfa.service.ts` | `refactor/mfa-challenge` | |
+| 5 | Move the credential chain out of `accountKey.service.ts` | `refactor/credential-chain` | |
+| 6 | Release | `release/0.26.1` | |
+
+Task 1 branches from `master` and each later task from the one before it.
+
+Baseline: 600 tests in 19 suites, all passing, and a clean type check.
+
+## Progress
+
+### Task 1, docs/agent-memory
+
+- Moved the repository map to `architecture/`, past task records to `history/`, and split the
+  old state file into `state/` and the domain docs it was carrying.
+- Removed the index files and the connector instructions from `AGENTS.md`.
+- Added the repository skills, moving their steps out of `rules/repository.md`.
+- Corrected source paths that still ended in `.js` or `.jsx`, and the policy that called the second factor unimplemented.

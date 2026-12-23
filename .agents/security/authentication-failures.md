@@ -1,6 +1,8 @@
 ---
-name: authentication-failures
+name: Authentication Failures
 description: Session handling, credential storage, lockout and single use token rules for the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Authentication Failures
@@ -19,7 +21,7 @@ description: Session handling, credential storage, lockout and single use token 
    so signing out, ending one device and "sign out everywhere else" all work by
    marking a row rather than by hoping a client forgets something. A token whose
    row is revoked or expired is a 401 however well it verifies.
-3. **The account is re-read on every request.** `src/middleware/authenticate.js`
+3. **The account is re-read on every request.** `src/middleware/authenticate.ts`
    loads the row rather than trusting the token claims, so a deleted or locked
    account loses access immediately instead of when its token expires.
 4. **Login responses do not reveal which accounts exist.** A wrong password and
@@ -65,11 +67,10 @@ description: Session handling, credential storage, lockout and single use token 
 ## When adding an authenticated route
 
 Mount `authenticate` before the handler, then resolve access through
-`namespace.service.js`. Never read an identifier from the request and query by
+`namespace.service.ts`. Never read an identifier from the request and query by
 it directly.
 
-## Not yet implemented
+## The second factor
 
-Multi factor authentication. Lockout and single use action tokens are in place;
-a second factor is the natural next step for a financial deployment and is
-recorded in `wiki/requirements.md` as out of scope for this iteration.
+A TOTP second factor is optional per account. How it gates a sign in is in
+[[sign-in]]; its rules are in `src/modules/auth/mfa.service.ts`.

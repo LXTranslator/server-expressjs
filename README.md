@@ -54,14 +54,13 @@ Start here:
 | [`wiki/environments/setup.md`](wiki/environments/setup.md) | Local setup, the commands, and how the tests are run. |
 | [`wiki/information/architecture.md`](wiki/information/architecture.md) | Layers, the data model and the request flow. |
 
-The full map of the documentation is
-[`.agents/index/project-wiki-index.md`](.agents/index/project-wiki-index.md).
+The rest of the documentation is in [`wiki/`](wiki/).
 
 ## Working with agents
 
 [`AGENTS.md`](AGENTS.md) is the entry point for AI agents working in this repository. The
-organization wide conventions it relies on are not stored here — they are served by the
-`lxagents-agents-base` MCP connector and resolved at session start.
+organization wide conventions it relies on are not stored here; they come from the installed
+LXAgents plugins.
 
 ## License
 

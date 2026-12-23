@@ -1,6 +1,8 @@
 ---
-name: sensitive-information-disclosure
+name: Sensitive Information Disclosure
 description: Control what leaves the system in AI provider requests and in API responses.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Sensitive Information Disclosure
@@ -46,5 +48,5 @@ this structural rather than a matter of discipline.
 
 ## Verification
 
-`tests/security.test.js` asserts that a stored credential never appears in any
+`tests/security.test.ts` asserts that a stored credential never appears in any
 response body and that the stored column is ciphertext.

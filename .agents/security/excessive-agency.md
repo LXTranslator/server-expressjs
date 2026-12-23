@@ -1,6 +1,8 @@
 ---
-name: excessive-agency
+name: Excessive Agency
 description: Keep every action an AI model can trigger behind an authorization check written in backend code in the LXTranslator server.
+tags: [agents/domain, area/security]
+updated: 2026-12-23
 ---
 
 # Excessive Agency
@@ -44,7 +46,7 @@ constrained by construction rather than by instruction.
 
 ### What it may invoke
 
-Exactly the tools declared in `src/modules/chat/chat.tools.js`, and nothing
+Exactly the tools declared in `src/modules/chat/chat.tools.ts`, and nothing
 else. A name outside that list resolves to nothing and returns a refusal.
 
 | Tool | Effect | Role required |
@@ -117,7 +119,7 @@ else. A name outside that list resolves to nothing and returns a refusal.
 - Declare the arguments in a strict schema.
 - Give it a ceiling if it can spend quota or touch many rows.
 - Add a test that a caller lacking the role gets a refusal **and that nothing
-  changed**, as `tests/chat.test.js` does.
+  changed**, as `tests/chat.test.ts` does.
 - Anything that deletes, spends money or changes who can access what needs
   explicit human confirmation in the interface, not just a role check. No tool
   in the current set is in that category, and that is not an accident.
